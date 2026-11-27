@@ -1,0 +1,53 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { ZodError } from 'zod'
+import { buildAllowedOrigins, resolveOrigin } from './cors.js'
+import { ApiError, type ApiErrorBody } from './errors.js'
+import { healthRoutes } from './routes/health.js'
+
+export function createApp() {
+  const isProd = process.env.NODE_ENV === 'production'
+  const allowed = buildAllowedOrigins(process.env.VITE_APP_ORIGIN ?? '', isProd)
+
+  const app = new Hono().basePath('/api')
+
+  app.use(
+    '*',
+    cors({
+      origin: (origin) => resolveOrigin(origin, allowed),
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'Authorization'],
+      maxAge: 86400,
+    }),
+  )
+
+  app.route('/health', healthRoutes)
+
+  app.notFound((c) =>
+    c.json<ApiErrorBody>({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy' } }, 404),
+  )
+
+  app.onError((err, c) => {
+    if (err instanceof ApiError) {
+      return c.json<ApiErrorBody>(
+        { error: { code: err.code, message: err.message, details: err.details } },
+        err.status,
+      )
+    }
+    if (err instanceof ZodError) {
+      return c.json<ApiErrorBody>(
+        { error: { code: 'VALIDATION', message: 'Dữ liệu không hợp lệ', details: err.issues } },
+        400,
+      )
+    }
+    console.error(err)
+    return c.json<ApiErrorBody>(
+      { error: { code: 'INTERNAL', message: 'Lỗi máy chủ, vui lòng thử lại' } },
+      500,
+    )
+  })
+
+  return app
+}
+
+export type AppType = ReturnType<typeof createApp>
