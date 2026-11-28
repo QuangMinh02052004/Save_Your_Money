@@ -154,6 +154,22 @@ export const vi = {
     wiped: 'Đã xoá toàn bộ dữ liệu',
     version: 'Phiên bản',
   },
+  reminder: {
+    title: 'Sổ Tiết Kiệm 📝',
+    body: 'Hôm nay bạn đã ghi lại chi tiêu chưa? Mất chưa tới 10 giây thôi!',
+    bannerTitle: 'Đến giờ ghi chi tiêu rồi',
+    bannerBody: 'Hôm nay bạn chưa ghi khoản nào. Ghi ngay để không quên nhé.',
+    addNow: 'Ghi ngay',
+    later: 'Để sau',
+  },
+  push: {
+    budgetAlerts: 'Thông báo cảnh báo ngân sách',
+    on: 'Đang bật trên thiết bị này',
+    off: 'Chưa bật — cho phép thông báo trong cài đặt Android',
+    notConfigured: 'Cần cấu hình Firebase (xem README)',
+    test: 'Gửi thử',
+    testSent: 'Đã gửi — kiểm tra thanh thông báo',
+  },
   reports: {
     byCategory: 'Theo danh mục',
     trend: 'Thu chi theo thời gian',

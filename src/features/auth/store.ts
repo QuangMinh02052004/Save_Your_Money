@@ -16,6 +16,15 @@ type AuthState = {
   logout: () => Promise<void>
 }
 
+/** Chạy TRƯỚC khi xoá token (còn gọi API được): gỡ FCM token, huỷ lịch nhắc… Tối đa 3 giây. */
+const beforeLogoutHooks = new Set<() => Promise<void>>()
+export const onBeforeLogout = (fn: () => Promise<void>) => {
+  beforeLogoutHooks.add(fn)
+  return () => {
+    beforeLogoutHooks.delete(fn)
+  }
+}
+
 /** Hook để các module khác (query cache…) dọn dữ liệu khi đăng xuất. */
 const logoutListeners = new Set<() => void>()
 export const onLogout = (fn: () => void) => {
@@ -74,6 +83,10 @@ export const useAuth = create<AuthState>((set, get) => {
     },
 
     async logout() {
+      await Promise.race([
+        Promise.allSettled([...beforeLogoutHooks].map((fn) => fn())),
+        new Promise((r) => setTimeout(r, 3000)),
+      ])
       const tokens = await storage.get()
       await storage.clear()
       signedOut(false)

@@ -13,6 +13,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/store'
+import { NativeBridge } from '@/features/notifications/NativeBridge'
+import { isNative } from '@/lib/platform'
 import { useSettings, useUpdateSettings } from '@/features/settings/api'
 import { vi } from '@/lib/i18n/vi'
 import { resolveDark, useTheme } from '@/lib/theme'
@@ -152,6 +154,7 @@ export function AppShell() {
 
       <AddTransactionFab />
       <TransactionSheet />
+      {isNative() && <NativeBridge />}
     </div>
   )
 }

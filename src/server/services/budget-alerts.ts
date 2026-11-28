@@ -26,7 +26,7 @@ export async function recheckBudgets(c: Context<AppEnv>, month: string, tz?: str
   if (states.length === 0) return []
   const { alerts, updates } = evaluateBudgetAlerts(states)
   await repos.budgets.setAlertFlags(userId, updates)
-  if (alerts.length > 0) await c.var.deps.notify?.budgetAlerts(c, alerts)
+  if (alerts.length > 0) await c.var.deps.notifier()?.budgetAlerts(c, alerts)
   return alerts
 }
 

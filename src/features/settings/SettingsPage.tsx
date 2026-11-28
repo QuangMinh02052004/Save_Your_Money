@@ -1,5 +1,6 @@
 import {
   Bell,
+  BellRing,
   ChevronRight,
   Download,
   Loader2,
@@ -17,15 +18,18 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { ErrorState } from '@/components/common/states'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/features/auth/store'
+import { api } from '@/lib/api-client'
 import { formatVND } from '@/lib/format'
 import { vi } from '@/lib/i18n/vi'
 import { isNative } from '@/lib/platform'
+import { pushEnabled } from '@/lib/push'
 import { CURRENCY_DISPLAYS, type Settings } from '@/lib/schemas/settings'
 import { cn } from '@/lib/utils'
 import { useExportCsv, useSettings, useUpdateSettings, useWipeData } from './api'
@@ -140,6 +144,19 @@ export function SettingsPage() {
     }
   }
 
+  const [testing, setTesting] = useState(false)
+  const pushTest = async () => {
+    setTesting(true)
+    try {
+      await api.post('/settings/push-test')
+      toast.success(vi.push.testSent)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : vi.common.errorGeneric)
+    } finally {
+      setTesting(false)
+    }
+  }
+
   const tzOptions = s && !TIMEZONES.includes(s.timezone) ? [s.timezone, ...TIMEZONES] : TIMEZONES
 
   return (
@@ -206,6 +223,20 @@ export function SettingsPage() {
                   defaultValue={s.notifyTime}
                   onBlur={(e) => e.target.value && e.target.value !== s.notifyTime && patch({ notifyTime: e.target.value })}
                 />
+              </Row>
+            )}
+            {isNative() && (
+              <Row
+                icon={BellRing}
+                label={vi.push.budgetAlerts}
+                desc={!pushEnabled() ? vi.push.notConfigured : s.hasPushToken ? vi.push.on : vi.push.off}
+              >
+                {pushEnabled() && s.hasPushToken && (
+                  <Button size="sm" variant="outline" onClick={() => void pushTest()} disabled={testing}>
+                    {testing && <Loader2 className="animate-spin" />}
+                    {vi.push.test}
+                  </Button>
+                )}
               </Row>
             )}
             <Row icon={Monitor} label={vi.settings.timezone}>

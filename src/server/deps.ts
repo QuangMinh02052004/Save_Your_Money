@@ -20,6 +20,8 @@ import type {
   UserRepo,
 } from './repositories/types.js'
 import { createUserRepo } from './repositories/users.js'
+import { createFcmClient, fcmConfigFromEnv, type PushMessage } from './services/fcm.js'
+import { createPushNotifier } from './services/notifier.js'
 import type { TokenSecrets } from './services/tokens.js'
 
 export type Repos = {
@@ -35,17 +37,19 @@ export type Repos = {
 
 export type Notifier = {
   budgetAlerts(c: Context<AppEnv>, alerts: BudgetAlert[]): Promise<void>
+  send?(c: Context<AppEnv>, msg: PushMessage): Promise<'ok' | 'no-token' | 'invalid-token' | 'error'>
 }
 
 /** Lazy để route không chạm DB (health) và unit test không cần DATABASE_URL. */
 export type AppDeps = {
   repos: () => Repos
   secrets: () => TokenSecrets
-  /** Gửi push (P10). Không có = bỏ qua. */
-  notify?: Notifier
+  /** Gửi push FCM. null khi chưa cấu hình FCM_* → bỏ qua. */
+  notifier: () => Notifier | null
 }
 
 let cachedRepos: Repos | undefined
+let cachedNotifier: Notifier | null | undefined
 
 export const defaultDeps: AppDeps = {
   repos: () => {
@@ -67,6 +71,13 @@ export const defaultDeps: AppDeps = {
   secrets: () => {
     const env = getEnv()
     return { accessSecret: env.JWT_SECRET, refreshSecret: env.JWT_REFRESH_SECRET }
+  },
+  notifier: () => {
+    if (cachedNotifier === undefined) {
+      const config = fcmConfigFromEnv(getEnv())
+      cachedNotifier = config ? createPushNotifier(createFcmClient(config)) : null
+    }
+    return cachedNotifier
   },
 }
 

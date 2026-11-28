@@ -309,5 +309,5 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     goals: fakeGoalRepo(store),
     ...extra,
   } as Repos
-  return { repos: () => repos, secrets: () => TEST_SECRETS }
+  return { repos: () => repos, secrets: () => TEST_SECRETS, notifier: () => null }
 }

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { settingsUpdateSchema } from '../../lib/schemas/settings.js'
 import type { AppEnv } from '../deps.js'
+import { ApiError } from '../errors.js'
 import { requireAuth } from '../middleware/auth.js'
 import { buildTransactionsCsv } from '../services/csv.js'
 import { parseJson } from '../validate.js'
@@ -14,6 +15,20 @@ export const settingsRoutes = new Hono<AppEnv>()
   .patch('/', async (c) => {
     const input = await parseJson(c, settingsUpdateSchema)
     return c.json(await c.var.deps.repos().settings.update(c.var.userId, input))
+  })
+  /** Gửi thông báo thử tới thiết bị đã đăng ký FCM */
+  .post('/push-test', async (c) => {
+    const notifier = c.var.deps.notifier()
+    if (!notifier?.send) throw new ApiError(503, 'PUSH_DISABLED', 'Máy chủ chưa cấu hình Firebase (FCM)')
+    const result = await notifier.send(c, {
+      title: 'Sổ Tiết Kiệm 🔔',
+      body: 'Thông báo đẩy đã hoạt động!',
+      data: { route: '/settings' },
+    })
+    if (result === 'no-token') throw new ApiError(409, 'NO_DEVICE', 'Thiết bị chưa đăng ký nhận thông báo')
+    if (result === 'invalid-token') throw new ApiError(409, 'NO_DEVICE', 'Thiết bị đã hết hạn đăng ký, hãy mở lại app')
+    if (result === 'error') throw new ApiError(502, 'PUSH_FAILED', 'Gửi thông báo thất bại, thử lại sau')
+    return c.json({ ok: true })
   })
 
 export const accountRoutes = new Hono<AppEnv>()

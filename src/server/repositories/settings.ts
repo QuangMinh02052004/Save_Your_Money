@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import type { Settings } from '../../lib/schemas/settings.js'
 import type { Db } from '../db.js'
 import { settings } from '../schema.js'
@@ -46,11 +46,23 @@ export function createSettingsRepo(db: Db): SettingsRepo {
 
     async update(userId, data) {
       await getRow(userId)
-      const [row] = await db
+      const write = db
         .update(settings)
         .set({ ...data, updatedAt: sql`now()` })
         .where(eq(settings.userId, userId))
         .returning()
+      if (data.fcmToken) {
+        // Một thiết bị chỉ thuộc 1 tài khoản: đổi người dùng trên cùng máy → gỡ token khỏi tài khoản cũ
+        const [, rows] = await db.batch([
+          db
+            .update(settings)
+            .set({ fcmToken: null })
+            .where(and(eq(settings.fcmToken, data.fcmToken), ne(settings.userId, userId))),
+          write,
+        ])
+        return toSettings(rows[0]!)
+      }
+      const [row] = await write
       return toSettings(row!)
     },
   }

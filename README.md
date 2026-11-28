@@ -144,6 +144,31 @@ pnpm android:release    # → android/app/build/outputs/apk/release/app-release.
 
 `*.jks` và `keystore.properties` đã nằm trong `.gitignore` — giữ bản sao an toàn, mất keystore thì không cập nhật đè được bản đã cài.
 
+## Thông báo
+
+| Loại | Android | Web |
+|---|---|---|
+| Nhắc ghi chi tiêu mỗi tối (giờ trong Cài đặt) | Local notification lặp hằng ngày (`@capacitor/local-notifications`) — chạy cả khi offline, còn sau khi khởi động lại máy | Banner trên Tổng quan khi đã qua giờ nhắc mà hôm nay chưa ghi giao dịch |
+| Cảnh báo ngân sách 80% / 100% | Push FCM từ server ngay khi giao dịch làm vượt ngưỡng (mỗi ngưỡng 1 lần/tháng) | Toast sau khi lưu + banner trên Tổng quan |
+
+### Bật push FCM (Android)
+
+App vẫn chạy bình thường khi chưa cấu hình — chỉ không có push cảnh báo ngân sách.
+
+1. [Firebase Console](https://console.firebase.google.com) → tạo project → **Add app → Android**, package `com.quangminh.sotietkiem`.
+2. Tải `google-services.json` → đặt vào `android/app/google-services.json` (đã gitignore).
+3. `.env.android`: `VITE_FCM_ENABLED=true` (nếu bật mà thiếu file JSON, app sẽ crash khi đăng ký push).
+4. Firebase → Project settings → **Service accounts → Generate new private key** → lấy 3 giá trị đặt lên Vercel (Production):
+   ```bash
+   pnpm dlx vercel env add FCM_PROJECT_ID production      # project_id
+   pnpm dlx vercel env add FCM_CLIENT_EMAIL production    # client_email
+   pnpm dlx vercel env add FCM_PRIVATE_KEY production     # private_key (giữ nguyên các \n)
+   ```
+   Dùng FCM **HTTP v1** — `FCM_SERVER_KEY` (Legacy API) đã bị Google tắt nên không dùng.
+5. Deploy lại Vercel, build lại APK (`pnpm android:apk`), mở app → cho phép thông báo → **Cài đặt → Gửi thử**.
+
+Server ký JWT service account bằng `jose` để lấy OAuth token (cache 1 giờ). Token thiết bị hết hạn sẽ tự bị xoá; mỗi thiết bị chỉ gắn với 1 tài khoản (đăng nhập tài khoản khác trên cùng máy sẽ gỡ token khỏi tài khoản cũ); đăng xuất gỡ token và huỷ lịch nhắc.
+
 ### Lỗi thường gặp
 
 | Lỗi | Cách xử lý |
