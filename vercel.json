@@ -4,8 +4,17 @@
   "installCommand": "pnpm install",
   "buildCommand": "pnpm build:web",
   "outputDirectory": "dist",
+  "regions": [
+    "sin1"
+  ],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }
