@@ -1,6 +1,14 @@
 import type { AlertFlagUpdate, BudgetAlertState, BudgetCreateInput } from '../../lib/schemas/budget.js'
 import type { Category, CategoryCreateInput, CategoryUpdateInput } from '../../lib/schemas/category.js'
+import type { z } from 'zod'
 import type { Paginated, TxType } from '../../lib/schemas/common.js'
+import type {
+  depositCreateSchema,
+  Goal,
+  goalCreateSchema,
+  GoalDeposit,
+  GoalUpdateInput,
+} from '../../lib/schemas/goal.js'
 import type { CategoryTotal, Granularity, MonthTotals, TrendPoint } from '../../lib/schemas/report.js'
 import type { Settings, SettingsUpdate } from '../../lib/schemas/settings.js'
 import type {
@@ -39,6 +47,17 @@ export interface BudgetRepo {
   remove(userId: string, id: string): Promise<boolean>
   copyMonth(userId: string, from: string, to: string): Promise<number>
   setAlertFlags(userId: string, updates: AlertFlagUpdate[]): Promise<void>
+}
+
+export interface GoalRepo {
+  list(userId: string): Promise<Goal[]>
+  findById(userId: string, id: string): Promise<Goal | null>
+  create(userId: string, input: z.output<typeof goalCreateSchema>): Promise<Goal>
+  update(userId: string, id: string, input: GoalUpdateInput): Promise<Goal | null>
+  remove(userId: string, id: string): Promise<boolean>
+  listDeposits(userId: string, goalId: string): Promise<GoalDeposit[]>
+  addDeposit(userId: string, goalId: string, input: z.output<typeof depositCreateSchema>): Promise<GoalDeposit>
+  removeDeposit(userId: string, goalId: string, depositId: string): Promise<boolean>
 }
 
 export interface ReportRepo {

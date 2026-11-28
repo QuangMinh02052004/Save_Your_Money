@@ -4,6 +4,7 @@ import { getDb } from './db.js'
 import { getEnv } from './env.js'
 import { createBudgetRepo } from './repositories/budgets.js'
 import { createCategoryRepo } from './repositories/categories.js'
+import { createGoalRepo } from './repositories/goals.js'
 import { createRefreshTokenRepo } from './repositories/refresh-tokens.js'
 import { createReportRepo } from './repositories/reports.js'
 import { createSettingsRepo } from './repositories/settings.js'
@@ -11,6 +12,7 @@ import { createTransactionRepo } from './repositories/transactions.js'
 import type {
   BudgetRepo,
   CategoryRepo,
+  GoalRepo,
   RefreshTokenRepo,
   ReportRepo,
   SettingsRepo,
@@ -28,6 +30,7 @@ export type Repos = {
   settings: SettingsRepo
   reports: ReportRepo
   budgets: BudgetRepo
+  goals: GoalRepo
 }
 
 export type Notifier = {
@@ -56,6 +59,7 @@ export const defaultDeps: AppDeps = {
         settings: createSettingsRepo(db),
         reports: createReportRepo(db),
         budgets: createBudgetRepo(db),
+        goals: createGoalRepo(db),
       }
     }
     return cachedRepos

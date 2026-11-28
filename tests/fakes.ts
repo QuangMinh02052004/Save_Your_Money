@@ -4,9 +4,11 @@ import type { AppDeps, Repos } from '../src/server/deps'
 import type { Settings } from '../src/lib/schemas/settings'
 import type { Transaction } from '../src/lib/schemas/transaction'
 import type { BudgetAlertState } from '../src/lib/schemas/budget'
+import type { Goal, GoalDeposit } from '../src/lib/schemas/goal'
 import type {
   BudgetRepo,
   CategoryRepo,
+  GoalRepo,
   RefreshTokenRepo,
   RefreshTokenRow,
   SettingsRepo,
@@ -209,6 +211,71 @@ export function fakeBudgetRepo(store: { budgets: FakeBudget[]; transactions: (Tr
   }
 }
 
+type FakeGoal = Goal & { userId: string; deposits: GoalDeposit[] }
+
+export function fakeGoalRepo(store: { goals: FakeGoal[] }): GoalRepo {
+  const mine = (userId: string) => store.goals.filter((g) => g.userId === userId)
+  const pub = ({ userId: _u, deposits, ...g }: FakeGoal): Goal => ({
+    ...g,
+    recentDeposit90d: deposits.reduce((s, d) => s + d.amount, 0),
+    firstDepositAt: deposits.at(-1)?.depositedAt ?? null,
+  })
+  return {
+    list: async (userId) => mine(userId).map(pub),
+    findById: async (userId, id) => {
+      const g = mine(userId).find((x) => x.id === id)
+      return g ? pub(g) : null
+    },
+    create: async (userId, input) => {
+      const g: FakeGoal = {
+        ...input,
+        id: randomUUID(),
+        userId,
+        savedAmount: 0,
+        createdAt: new Date().toISOString(),
+        recentDeposit90d: 0,
+        firstDepositAt: null,
+        deposits: [],
+      }
+      store.goals.push(g)
+      return pub(g)
+    },
+    update: async (userId, id, input) => {
+      const g = mine(userId).find((x) => x.id === id)
+      if (!g) return null
+      Object.assign(g, input)
+      return pub(g)
+    },
+    remove: async (userId, id) => {
+      const before = store.goals.length
+      store.goals = store.goals.filter((g) => !(g.userId === userId && g.id === id))
+      return store.goals.length < before
+    },
+    listDeposits: async (userId, goalId) => mine(userId).find((g) => g.id === goalId)?.deposits ?? [],
+    addDeposit: async (userId, goalId, input) => {
+      const g = mine(userId).find((x) => x.id === goalId)!
+      const d: GoalDeposit = {
+        id: randomUUID(),
+        goalId,
+        amount: input.amount,
+        note: input.note ?? null,
+        depositedAt: input.depositedAt ?? new Date().toISOString(),
+      }
+      g.deposits.unshift(d)
+      g.savedAmount += input.amount
+      return d
+    },
+    removeDeposit: async (userId, goalId, depositId) => {
+      const g = mine(userId).find((x) => x.id === goalId)
+      const d = g?.deposits.find((x) => x.id === depositId)
+      if (!g || !d) return false
+      g.deposits = g.deposits.filter((x) => x.id !== depositId)
+      g.savedAmount = Math.max(0, g.savedAmount - d.amount)
+      return true
+    },
+  }
+}
+
 export function makeFakeStore() {
   return {
     users: [] as UserRow[],
@@ -216,6 +283,7 @@ export function makeFakeStore() {
     refreshTokens: [] as RefreshTokenRow[],
     transactions: [] as (Transaction & { userId: string })[],
     budgets: [] as FakeBudget[],
+    goals: [] as FakeGoal[],
   }
 }
 
@@ -230,6 +298,7 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     transactions: fakeTransactionRepo(store),
     settings: fakeSettingsRepo(),
     budgets: fakeBudgetRepo(store),
+    goals: fakeGoalRepo(store),
     ...extra,
   } as Repos
   return { repos: () => repos, secrets: () => TEST_SECRETS }
