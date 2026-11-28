@@ -2,14 +2,18 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { ZodError } from 'zod'
 import { buildAllowedOrigins, resolveOrigin } from './cors.js'
+import { defaultDeps, type AppDeps, type AppEnv } from './deps.js'
 import { ApiError, type ApiErrorBody } from './errors.js'
+import { authRoutes } from './routes/auth.js'
+import { categoryRoutes } from './routes/categories.js'
 import { healthRoutes } from './routes/health.js'
 
-export function createApp() {
+export function createApp(overrides: Partial<AppDeps> = {}) {
+  const deps: AppDeps = { ...defaultDeps, ...overrides }
   const isProd = process.env.NODE_ENV === 'production'
   const allowed = buildAllowedOrigins(process.env.VITE_APP_ORIGIN ?? '', isProd)
 
-  const app = new Hono().basePath('/api')
+  const app = new Hono<AppEnv>().basePath('/api')
 
   app.use(
     '*',
@@ -17,11 +21,18 @@ export function createApp() {
       origin: (origin) => resolveOrigin(origin, allowed),
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
+      exposeHeaders: ['Content-Disposition'],
       maxAge: 86400,
     }),
   )
+  app.use('*', async (c, next) => {
+    c.set('deps', deps)
+    await next()
+  })
 
   app.route('/health', healthRoutes)
+  app.route('/auth', authRoutes)
+  app.route('/categories', categoryRoutes)
 
   app.notFound((c) =>
     c.json<ApiErrorBody>({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy' } }, 404),

@@ -26,6 +26,7 @@ export const paymentMethodEnum = pgEnum('payment_method', [
   'other',
 ])
 export const themeEnum = pgEnum('theme', ['light', 'dark', 'system'])
+export const currencyDisplayEnum = pgEnum('currency_display', ['symbol', 'code', 'short'])
 
 /** VND không có số lẻ; NUMERIC(15,0) < 2^53 nên an toàn khi map sang number. */
 const money = (name: string) => numeric(name, { precision: 15, scale: 0, mode: 'number' })
@@ -66,6 +67,8 @@ export const categories = pgTable(
     icon: text('icon').notNull(),
     color: text('color').notNull(),
     isDefault: boolean('is_default').notNull().default(false),
+    /** Danh mục "Khác"/"Thu khác": không xoá được, nhận giao dịch khi xoá danh mục khác. */
+    isFallback: boolean('is_fallback').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
@@ -169,6 +172,8 @@ export const settings = pgTable('settings', {
   /** NULL = tắt nhắc nhở */
   notifyTime: time('notify_time').default('21:00'),
   currency: text('currency').notNull().default('VND'),
+  /** symbol: 1.000 ₫ · code: 1.000 VND · short: 1.000đ */
+  currencyDisplay: currencyDisplayEnum('currency_display').notNull().default('symbol'),
   theme: themeEnum('theme').notNull().default('system'),
   fcmToken: text('fcm_token'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

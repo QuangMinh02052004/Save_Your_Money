@@ -1,5 +1,5 @@
 {
-  "id": "25d696ac-b560-4611-9342-4bc670fa9326",
+  "id": "d4317bf7-d44d-4294-b95b-1aa89ad94e46",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -157,6 +157,13 @@
         },
         "is_default": {
           "name": "is_default",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "is_fallback": {
+          "name": "is_fallback",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -543,6 +550,14 @@
           "notNull": true,
           "default": "'VND'"
         },
+        "currency_display": {
+          "name": "currency_display",
+          "type": "currency_display",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'symbol'"
+        },
         "theme": {
           "name": "theme",
           "type": "theme",
@@ -789,6 +804,15 @@
     }
   },
   "enums": {
+    "public.currency_display": {
+      "name": "currency_display",
+      "schema": "public",
+      "values": [
+        "symbol",
+        "code",
+        "short"
+      ]
+    },
     "public.payment_method": {
       "name": "payment_method",
       "schema": "public",

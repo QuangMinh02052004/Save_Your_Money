@@ -1,3 +1,4 @@
+CREATE TYPE "public"."currency_display" AS ENUM('symbol', 'code', 'short');--> statement-breakpoint
 CREATE TYPE "public"."payment_method" AS ENUM('cash', 'bank_transfer', 'card', 'e_wallet', 'other');--> statement-breakpoint
 CREATE TYPE "public"."theme" AS ENUM('light', 'dark', 'system');--> statement-breakpoint
 CREATE TYPE "public"."tx_type" AS ENUM('income', 'expense');--> statement-breakpoint
@@ -23,6 +24,7 @@ CREATE TABLE "categories" (
 	"icon" text NOT NULL,
 	"color" text NOT NULL,
 	"is_default" boolean DEFAULT false NOT NULL,
+	"is_fallback" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "categories_user_type_name_uq" UNIQUE("user_id","type","name")
 );
@@ -64,6 +66,7 @@ CREATE TABLE "settings" (
 	"timezone" text DEFAULT 'Asia/Ho_Chi_Minh' NOT NULL,
 	"notify_time" time DEFAULT '21:00',
 	"currency" text DEFAULT 'VND' NOT NULL,
+	"currency_display" "currency_display" DEFAULT 'symbol' NOT NULL,
 	"theme" "theme" DEFAULT 'system' NOT NULL,
 	"fcm_token" text,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

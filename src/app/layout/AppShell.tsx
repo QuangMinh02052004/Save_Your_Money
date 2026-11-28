@@ -1,6 +1,15 @@
-import { Moon, PiggyBank, Sun } from 'lucide-react'
+import { LogOut, Moon, PiggyBank, Sun } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useAuth } from '@/features/auth/store'
 import { vi } from '@/lib/i18n/vi'
 import { resolveDark, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -18,6 +27,34 @@ function ThemeToggle() {
     >
       {isDark ? <Sun /> : <Moon />}
     </Button>
+  )
+}
+
+function AccountMenu() {
+  const user = useAuth((s) => s.user)
+  const logout = useAuth((s) => s.logout)
+  const initial = (user?.name ?? '?').trim().charAt(0).toUpperCase()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={user?.name ?? 'Tài khoản'} className="rounded-full">
+          <span className="bg-primary/15 text-primary flex size-8 items-center justify-center rounded-full text-sm font-semibold">
+            {initial}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="font-normal">
+          <p className="truncate font-medium">{user?.name}</p>
+          <p className="text-muted-foreground truncate text-xs">{user?.email}</p>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void logout()}>
+          <LogOut />
+          {vi.auth.logout}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -50,7 +87,8 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <div className="p-3">
+        <div className="flex items-center justify-between p-3">
+          <AccountMenu />
           <ThemeToggle />
         </div>
       </aside>
@@ -62,7 +100,10 @@ export function AppShell() {
               <PiggyBank className="text-primary size-6" />
               <span className="font-semibold">{vi.app.name}</span>
             </div>
-            <ThemeToggle />
+            <div className="flex items-center gap-1">
+              <ThemeToggle />
+              <AccountMenu />
+            </div>
           </div>
         </header>
 

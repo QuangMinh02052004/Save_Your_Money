@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
+import { onLogout } from '@/features/auth/store'
 import { ApiClientError } from '@/lib/api-client'
 import { useTheme } from '@/lib/theme'
 
@@ -25,6 +26,15 @@ function makeQueryClient() {
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient)
   const theme = useTheme((s) => s.preference)
+
+  // Đăng xuất → xoá toàn bộ cache để user sau không thấy dữ liệu user trước.
+  useEffect(() => {
+    const off = onLogout(() => queryClient.clear())
+    return () => {
+      off()
+    }
+  }, [queryClient])
+
   return (
     <QueryClientProvider client={queryClient}>
       {children}

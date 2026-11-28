@@ -1,0 +1,108 @@
+import { randomUUID } from 'node:crypto'
+import { DEFAULT_CATEGORIES, type Category } from '../src/lib/schemas/category'
+import type { AppDeps, Repos } from '../src/server/deps'
+import type {
+  CategoryRepo,
+  RefreshTokenRepo,
+  RefreshTokenRow,
+  UserRepo,
+  UserRow,
+} from '../src/server/repositories/types'
+
+export const TEST_SECRETS = {
+  accessSecret: 'test-access-secret-0123456789-abcdefghijklmnop',
+  refreshSecret: 'test-refresh-secret-0123456789-abcdefghijklmnop',
+}
+
+export function fakeUserRepo(store: { users: UserRow[]; categories: (Category & { userId: string })[] }): UserRepo {
+  return {
+    findByEmail: async (email) => store.users.find((u) => u.email === email) ?? null,
+    findById: async (id) => store.users.find((u) => u.id === id) ?? null,
+    createWithDefaults: async (input) => {
+      const user: UserRow = { id: randomUUID(), createdAt: new Date(), ...input }
+      store.users.push(user)
+      for (const c of DEFAULT_CATEGORIES) {
+        store.categories.push({ ...c, id: randomUUID(), userId: user.id, isDefault: true })
+      }
+      return user
+    },
+  }
+}
+
+export function fakeRefreshTokenRepo(rows: RefreshTokenRow[]): RefreshTokenRepo {
+  return {
+    insert: async (row) => {
+      rows.push({ id: randomUUID(), revokedAt: null, ...row })
+    },
+    findByHash: async (hash) => rows.find((r) => r.tokenHash === hash) ?? null,
+    rotate: async (oldId, next) => {
+      const old = rows.find((r) => r.id === oldId)
+      if (!old || old.revokedAt) return false
+      old.revokedAt = new Date()
+      rows.push({ id: randomUUID(), revokedAt: null, ...next })
+      return true
+    },
+    revoke: async (hash) => {
+      const r = rows.find((x) => x.tokenHash === hash && !x.revokedAt)
+      if (r) r.revokedAt = new Date()
+    },
+    revokeAllForUser: async (userId) => {
+      for (const r of rows) if (r.userId === userId && !r.revokedAt) r.revokedAt = new Date()
+    },
+  }
+}
+
+export function fakeCategoryRepo(store: { categories: (Category & { userId: string })[] }): CategoryRepo {
+  const strip = ({ userId: _u, ...c }: Category & { userId: string }): Category => c
+  const mine = (userId: string) => store.categories.filter((c) => c.userId === userId)
+  return {
+    list: async (userId) => mine(userId).map(strip),
+    findById: async (userId, id) => {
+      const c = mine(userId).find((x) => x.id === id)
+      return c ? strip(c) : null
+    },
+    findFallback: async (userId, type) => {
+      const c = mine(userId).find((x) => x.type === type && x.isFallback)
+      return c ? strip(c) : null
+    },
+    existsByName: async (userId, type, name, excludeId) =>
+      mine(userId).some(
+        (c) => c.type === type && c.name.toLowerCase() === name.toLowerCase() && c.id !== excludeId,
+      ),
+    create: async (userId, input) => {
+      const c = { ...input, id: randomUUID(), userId, isDefault: false, isFallback: false }
+      store.categories.push(c)
+      return strip(c)
+    },
+    update: async (userId, id, input) => {
+      const c = mine(userId).find((x) => x.id === id)
+      if (!c) return null
+      Object.assign(c, input)
+      return strip(c)
+    },
+    removeAndReassign: async (userId, id) => {
+      store.categories = store.categories.filter((c) => !(c.userId === userId && c.id === id))
+    },
+  }
+}
+
+export function makeFakeStore() {
+  return {
+    users: [] as UserRow[],
+    categories: [] as (Category & { userId: string })[],
+    refreshTokens: [] as RefreshTokenRow[],
+  }
+}
+
+export type FakeStore = ReturnType<typeof makeFakeStore>
+
+/** Repos đầy đủ cho route test. Các repo chưa fake sẽ ném lỗi nếu bị gọi. */
+export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<AppDeps> {
+  const repos = {
+    users: fakeUserRepo(store),
+    refreshTokens: fakeRefreshTokenRepo(store.refreshTokens),
+    categories: fakeCategoryRepo(store),
+    ...extra,
+  } as Repos
+  return { repos: () => repos, secrets: () => TEST_SECRETS }
+}
