@@ -3,32 +3,33 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Drawer as DrawerPrimitive } from "vaul"
+import { withRef } from "@/lib/with-ref"
 
-function Drawer({
+function DrawerImpl({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
   return <DrawerPrimitive.Root data-slot="drawer" {...props} />
 }
 
-function DrawerTrigger({
+function DrawerTriggerImpl({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Trigger>) {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />
 }
 
-function DrawerPortal({
+function DrawerPortalImpl({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Portal>) {
   return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />
 }
 
-function DrawerClose({
+function DrawerCloseImpl({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Close>) {
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />
 }
 
-function DrawerOverlay({
+function DrawerOverlayImpl({
   className,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Overlay>) {
@@ -44,7 +45,7 @@ function DrawerOverlay({
   )
 }
 
-function DrawerContent({
+function DrawerContentImpl({
   className,
   children,
   ...props
@@ -71,7 +72,7 @@ function DrawerContent({
   )
 }
 
-function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DrawerHeaderImpl({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-header"
@@ -84,7 +85,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
+function DrawerFooterImpl({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-footer"
@@ -94,7 +95,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DrawerTitle({
+function DrawerTitleImpl({
   className,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Title>) {
@@ -107,7 +108,7 @@ function DrawerTitle({
   )
 }
 
-function DrawerDescription({
+function DrawerDescriptionImpl({
   className,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Description>) {
@@ -119,6 +120,17 @@ function DrawerDescription({
     />
   )
 }
+
+const Drawer = withRef(DrawerImpl)
+const DrawerTrigger = withRef(DrawerTriggerImpl)
+const DrawerPortal = withRef(DrawerPortalImpl)
+const DrawerClose = withRef(DrawerCloseImpl)
+const DrawerOverlay = withRef(DrawerOverlayImpl)
+const DrawerContent = withRef(DrawerContentImpl)
+const DrawerHeader = withRef(DrawerHeaderImpl)
+const DrawerFooter = withRef(DrawerFooterImpl)
+const DrawerTitle = withRef(DrawerTitleImpl)
+const DrawerDescription = withRef(DrawerDescriptionImpl)
 
 export {
   Drawer,

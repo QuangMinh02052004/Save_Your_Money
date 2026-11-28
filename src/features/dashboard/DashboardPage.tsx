@@ -1,63 +1,79 @@
-import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MonthSwitcher } from '@/components/common/MonthSwitcher'
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/states'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { api } from '@/lib/api-client'
+import { useAuth } from '@/features/auth/store'
+import { useRecentTransactions } from '@/features/transactions/api'
+import { useTransactionSheet } from '@/features/transactions/sheet-store'
+import { TransactionRow } from '@/features/transactions/TransactionList'
 import { vi } from '@/lib/i18n/vi'
+import { currentMonth } from '@/lib/month'
+import { SummaryCard } from './SummaryCard'
 
-type Health = { ok: boolean; db?: 'up'; latencyMs?: number }
+function RecentTransactions() {
+  const { data, isPending, isError, error, refetch } = useRecentTransactions(5)
+  const openNew = useTransactionSheet((s) => s.openNew)
 
-function StatusRow({ label, state }: { label: string; state: 'loading' | 'up' | 'down' }) {
   return (
-    <div className="flex items-center justify-between py-2">
-      <span>{label}</span>
-      {state === 'loading' && (
-        <span className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Loader2 className="size-4 animate-spin" />
-          {vi.health.checking}
-        </span>
-      )}
-      {state === 'up' && (
-        <span className="text-income flex items-center gap-2 text-sm font-medium">
-          <CheckCircle2 className="size-4" />
-          {vi.health.up}
-        </span>
-      )}
-      {state === 'down' && (
-        <span className="text-expense flex items-center gap-2 text-sm font-medium">
-          <XCircle className="size-4" />
-          {vi.health.down}
-        </span>
-      )}
-    </div>
+    <Card className="gap-2">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle>{vi.tx.recent}</CardTitle>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/transactions">
+            {vi.common.seeAll}
+            <ChevronRight />
+          </Link>
+        </Button>
+      </CardHeader>
+      <CardContent className="px-0">
+        {isPending ? (
+          <div className="px-4">
+            <ListSkeleton rows={4} />
+          </div>
+        ) : isError ? (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        ) : data.length === 0 ? (
+          <EmptyState
+            title={vi.tx.emptyTitle}
+            description={vi.tx.emptyDesc}
+            action={
+              <Button onClick={() => openNew()}>
+                <Plus />
+                {vi.tx.add}
+              </Button>
+            }
+          />
+        ) : (
+          <ul className="divide-y">
+            {data.map((tx) => (
+              <li key={tx.id}>
+                <TransactionRow tx={tx} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
-/** P1: trang kiểm tra kết nối API + DB. P4 sẽ thay bằng dashboard thật. */
 export function DashboardPage() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => api.get<Health>('/health', { query: { db: 1 } }),
-    retry: false,
-  })
-
-  const apiState = health.isPending ? 'loading' : health.isError ? 'down' : 'up'
-  const dbState = health.isPending ? 'loading' : health.data?.db === 'up' ? 'up' : 'down'
+  const name = useAuth((s) => s.user?.name)
+  const [month, setMonth] = useState(currentMonth)
 
   return (
-    <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{vi.nav.dashboard}</h1>
-        <p className="text-muted-foreground">{vi.app.tagline}</p>
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold md:text-2xl">
+          {name ? vi.dashboard.greeting(name.split(' ').at(-1) ?? name) : vi.nav.dashboard}
+        </h1>
+        <MonthSwitcher month={month} onChange={setMonth} />
       </div>
-      <Card className="max-w-md">
-        <CardHeader>
-          <CardTitle>{vi.health.title}</CardTitle>
-        </CardHeader>
-        <CardContent className="divide-y">
-          <StatusRow label={vi.health.api} state={apiState} />
-          <StatusRow label={vi.health.db} state={dbState} />
-        </CardContent>
-      </Card>
+      <SummaryCard month={month} />
+      <RecentTransactions />
     </section>
   )
 }

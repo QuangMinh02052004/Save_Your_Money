@@ -3,8 +3,9 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Progress as ProgressPrimitive } from "radix-ui"
+import { withRef } from "@/lib/with-ref"
 
-function Progress({
+function ProgressImpl({
   className,
   value,
   ...props
@@ -26,5 +27,7 @@ function Progress({
     </ProgressPrimitive.Root>
   )
 }
+
+const Progress = withRef(ProgressImpl)
 
 export { Progress }

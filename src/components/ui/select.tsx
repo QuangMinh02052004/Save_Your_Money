@@ -4,26 +4,27 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
+import { withRef } from "@/lib/with-ref"
 
-function Select({
+function SelectImpl({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />
 }
 
-function SelectGroup({
+function SelectGroupImpl({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Group>) {
   return <SelectPrimitive.Group data-slot="select-group" {...props} />
 }
 
-function SelectValue({
+function SelectValueImpl({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
-function SelectTrigger({
+function SelectTriggerImpl({
   className,
   size = "default",
   children,
@@ -49,7 +50,7 @@ function SelectTrigger({
   )
 }
 
-function SelectContent({
+function SelectContentImpl({
   className,
   children,
   position = "item-aligned",
@@ -86,7 +87,7 @@ function SelectContent({
   )
 }
 
-function SelectLabel({
+function SelectLabelImpl({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Label>) {
@@ -99,7 +100,7 @@ function SelectLabel({
   )
 }
 
-function SelectItem({
+function SelectItemImpl({
   className,
   children,
   ...props
@@ -126,7 +127,7 @@ function SelectItem({
   )
 }
 
-function SelectSeparator({
+function SelectSeparatorImpl({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
@@ -139,7 +140,7 @@ function SelectSeparator({
   )
 }
 
-function SelectScrollUpButton({
+function SelectScrollUpButtonImpl({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
@@ -157,7 +158,7 @@ function SelectScrollUpButton({
   )
 }
 
-function SelectScrollDownButton({
+function SelectScrollDownButtonImpl({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
@@ -174,6 +175,17 @@ function SelectScrollDownButton({
     </SelectPrimitive.ScrollDownButton>
   )
 }
+
+const Select = withRef(SelectImpl)
+const SelectGroup = withRef(SelectGroupImpl)
+const SelectValue = withRef(SelectValueImpl)
+const SelectTrigger = withRef(SelectTriggerImpl)
+const SelectContent = withRef(SelectContentImpl)
+const SelectLabel = withRef(SelectLabelImpl)
+const SelectItem = withRef(SelectItemImpl)
+const SelectSeparator = withRef(SelectSeparatorImpl)
+const SelectScrollUpButton = withRef(SelectScrollUpButtonImpl)
+const SelectScrollDownButton = withRef(SelectScrollDownButtonImpl)
 
 export {
   Select,

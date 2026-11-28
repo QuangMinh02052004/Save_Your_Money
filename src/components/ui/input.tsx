@@ -1,7 +1,8 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { withRef } from "@/lib/with-ref"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function InputImpl({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}
@@ -16,5 +17,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
     />
   )
 }
+
+const Input = withRef(InputImpl)
 
 export { Input }

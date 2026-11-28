@@ -1,7 +1,8 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { withRef } from "@/lib/with-ref"
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+function TextareaImpl({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
       data-slot="textarea"
@@ -13,5 +14,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     />
   )
 }
+
+const Textarea = withRef(TextareaImpl)
 
 export { Textarea }

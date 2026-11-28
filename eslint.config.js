@@ -14,6 +14,7 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       '.vercel',
+      '.playwright-mcp',
     ],
   },
   js.configs.recommended,
@@ -60,7 +61,7 @@ export default tseslint.config(
   },
   // ---- Server (Node) ----
   {
-    files: ['src/server/**/*.ts', 'api/**/*.ts', 'scripts/**/*.ts', '*.config.ts'],
+    files: ['src/server/**/*.ts', 'api/**/*.ts', 'scripts/**/*.{ts,mjs}', '*.config.ts'],
     languageOptions: { globals: globals.node },
     rules: {
       'no-restricted-imports': [

@@ -2,11 +2,13 @@ import { getDb } from './db.js'
 import { getEnv } from './env.js'
 import { createCategoryRepo } from './repositories/categories.js'
 import { createRefreshTokenRepo } from './repositories/refresh-tokens.js'
+import { createReportRepo } from './repositories/reports.js'
 import { createSettingsRepo } from './repositories/settings.js'
 import { createTransactionRepo } from './repositories/transactions.js'
 import type {
   CategoryRepo,
   RefreshTokenRepo,
+  ReportRepo,
   SettingsRepo,
   TransactionRepo,
   UserRepo,
@@ -20,6 +22,7 @@ export type Repos = {
   categories: CategoryRepo
   transactions: TransactionRepo
   settings: SettingsRepo
+  reports: ReportRepo
 }
 
 /** Lazy để route không chạm DB (health) và unit test không cần DATABASE_URL. */
@@ -40,6 +43,7 @@ export const defaultDeps: AppDeps = {
         categories: createCategoryRepo(db),
         transactions: createTransactionRepo(db),
         settings: createSettingsRepo(db),
+        reports: createReportRepo(db),
       }
     }
     return cachedRepos

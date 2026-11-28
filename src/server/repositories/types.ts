@@ -1,5 +1,6 @@
 import type { Category, CategoryCreateInput, CategoryUpdateInput } from '../../lib/schemas/category.js'
 import type { Paginated, TxType } from '../../lib/schemas/common.js'
+import type { MonthTotals } from '../../lib/schemas/report.js'
 import type { Settings, SettingsUpdate } from '../../lib/schemas/settings.js'
 import type {
   PaymentMethod,
@@ -26,6 +27,10 @@ export interface TransactionRepo {
   update(userId: string, id: string, data: TransactionUpdate): Promise<Transaction | null>
   remove(userId: string, id: string): Promise<boolean>
   exportAll(userId: string): Promise<Transaction[]>
+}
+
+export interface ReportRepo {
+  totals(userId: string, month: string, tz: string): Promise<MonthTotals & { count: number }>
 }
 
 export interface SettingsRepo {

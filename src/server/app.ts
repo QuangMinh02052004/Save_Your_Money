@@ -7,6 +7,7 @@ import { ApiError, type ApiErrorBody } from './errors.js'
 import { authRoutes } from './routes/auth.js'
 import { categoryRoutes } from './routes/categories.js'
 import { healthRoutes } from './routes/health.js'
+import { reportRoutes } from './routes/reports.js'
 import { transactionRoutes } from './routes/transactions.js'
 
 export function createApp(overrides: Partial<AppDeps> = {}) {
@@ -35,6 +36,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
   app.route('/auth', authRoutes)
   app.route('/categories', categoryRoutes)
   app.route('/transactions', transactionRoutes)
+  app.route('/reports', reportRoutes)
 
   app.notFound((c) =>
     c.json<ApiErrorBody>({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy' } }, 404),

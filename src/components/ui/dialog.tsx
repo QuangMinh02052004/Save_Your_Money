@@ -4,32 +4,33 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { withRef } from "@/lib/with-ref"
 
-function Dialog({
+function DialogImpl({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-function DialogTrigger({
+function DialogTriggerImpl({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
-function DialogPortal({
+function DialogPortalImpl({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function DialogClose({
+function DialogCloseImpl({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Close>) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-function DialogOverlay({
+function DialogOverlayImpl({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
@@ -45,7 +46,7 @@ function DialogOverlay({
   )
 }
 
-function DialogContent({
+function DialogContentImpl({
   className,
   children,
   showCloseButton = true,
@@ -79,7 +80,7 @@ function DialogContent({
   )
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DialogHeaderImpl({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
@@ -89,7 +90,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DialogFooter({
+function DialogFooterImpl({
   className,
   showCloseButton = false,
   children,
@@ -116,7 +117,7 @@ function DialogFooter({
   )
 }
 
-function DialogTitle({
+function DialogTitleImpl({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
@@ -129,7 +130,7 @@ function DialogTitle({
   )
 }
 
-function DialogDescription({
+function DialogDescriptionImpl({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
@@ -141,6 +142,17 @@ function DialogDescription({
     />
   )
 }
+
+const Dialog = withRef(DialogImpl)
+const DialogTrigger = withRef(DialogTriggerImpl)
+const DialogPortal = withRef(DialogPortalImpl)
+const DialogClose = withRef(DialogCloseImpl)
+const DialogOverlay = withRef(DialogOverlayImpl)
+const DialogContent = withRef(DialogContentImpl)
+const DialogHeader = withRef(DialogHeaderImpl)
+const DialogFooter = withRef(DialogFooterImpl)
+const DialogTitle = withRef(DialogTitleImpl)
+const DialogDescription = withRef(DialogDescriptionImpl)
 
 export {
   Dialog,

@@ -1,8 +1,9 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Switch as SwitchPrimitive } from "radix-ui"
+import { withRef } from "@/lib/with-ref"
 
-function Switch({
+function SwitchImpl({
   className,
   size = "default",
   ...props
@@ -28,5 +29,7 @@ function Switch({
     </SwitchPrimitive.Root>
   )
 }
+
+const Switch = withRef(SwitchImpl)
 
 export { Switch }

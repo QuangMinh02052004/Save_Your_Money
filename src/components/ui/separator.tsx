@@ -3,8 +3,9 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Separator as SeparatorPrimitive } from "radix-ui"
+import { withRef } from "@/lib/with-ref"
 
-function Separator({
+function SeparatorImpl({
   className,
   orientation = "horizontal",
   decorative = true,
@@ -23,5 +24,7 @@ function Separator({
     />
   )
 }
+
+const Separator = withRef(SeparatorImpl)
 
 export { Separator }

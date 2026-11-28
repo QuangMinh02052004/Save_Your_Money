@@ -1,4 +1,7 @@
-import { LogOut, Moon, PiggyBank, Sun } from 'lucide-react'
+import { LogOut, Moon, PiggyBank, Plus, Sun } from 'lucide-react'
+import { AddTransactionFab } from '@/features/transactions/AddTransactionFab'
+import { useTransactionSheet } from '@/features/transactions/sheet-store'
+import { TransactionSheet } from '@/features/transactions/TransactionSheet'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -60,12 +63,19 @@ function AccountMenu() {
 
 /** Sidebar ≥768px, bottom tab <768px. */
 export function AppShell() {
+  const openNew = useTransactionSheet((s) => s.openNew)
   return (
     <div className="flex min-h-dvh">
       <aside className="bg-card sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r md:flex">
         <div className="flex items-center gap-2 px-5 py-5">
           <PiggyBank className="text-primary size-7" />
           <span className="text-lg font-semibold">{vi.app.name}</span>
+        </div>
+        <div className="px-3 pb-3">
+          <Button className="w-full" onClick={() => openNew()}>
+            <Plus />
+            {vi.tx.add}
+          </Button>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-3">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
@@ -136,6 +146,9 @@ export function AppShell() {
           ))}
         </ul>
       </nav>
+
+      <AddTransactionFab />
+      <TransactionSheet />
     </div>
   )
 }

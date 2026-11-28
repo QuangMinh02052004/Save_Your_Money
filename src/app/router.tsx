@@ -4,7 +4,9 @@ import { PlaceholderPage } from '@/components/common/PlaceholderPage'
 import { PublicOnly, RequireAuth } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { vi } from '@/lib/i18n/vi'
 import { AppShell } from './layout/AppShell'
 
@@ -24,10 +26,11 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
-          { path: 'transactions', element: <PlaceholderPage title={vi.nav.transactions} /> },
+          { path: 'transactions', element: <TransactionsPage /> },
           { path: 'reports', element: <PlaceholderPage title={vi.nav.reports} /> },
           { path: 'goals', element: <PlaceholderPage title={vi.nav.goals} /> },
           { path: 'settings', element: <PlaceholderPage title={vi.nav.settings} /> },
+          { path: 'settings/categories', element: <CategoriesPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

@@ -2,8 +2,9 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { Tabs as TabsPrimitive } from "radix-ui"
+import { withRef } from "@/lib/with-ref"
 
-function Tabs({
+function TabsImpl({
   className,
   orientation = "horizontal",
   ...props
@@ -37,7 +38,7 @@ const tabsListVariants = cva(
   }
 )
 
-function TabsList({
+function TabsListImpl({
   className,
   variant = "default",
   ...props
@@ -53,7 +54,7 @@ function TabsList({
   )
 }
 
-function TabsTrigger({
+function TabsTriggerImpl({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
@@ -72,7 +73,7 @@ function TabsTrigger({
   )
 }
 
-function TabsContent({
+function TabsContentImpl({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
@@ -84,5 +85,10 @@ function TabsContent({
     />
   )
 }
+
+const Tabs = withRef(TabsImpl)
+const TabsList = withRef(TabsListImpl)
+const TabsTrigger = withRef(TabsTriggerImpl)
+const TabsContent = withRef(TabsContentImpl)
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }

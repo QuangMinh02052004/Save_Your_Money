@@ -1,8 +1,9 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Label as LabelPrimitive } from "radix-ui"
+import { withRef } from "@/lib/with-ref"
 
-function Label({
+function LabelImpl({
   className,
   ...props
 }: React.ComponentProps<typeof LabelPrimitive.Root>) {
@@ -17,5 +18,7 @@ function Label({
     />
   )
 }
+
+const Label = withRef(LabelImpl)
 
 export { Label }
