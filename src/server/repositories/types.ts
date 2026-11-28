@@ -1,4 +1,39 @@
 import type { Category, CategoryCreateInput, CategoryUpdateInput } from '../../lib/schemas/category.js'
+import type { Paginated, TxType } from '../../lib/schemas/common.js'
+import type { Settings, SettingsUpdate } from '../../lib/schemas/settings.js'
+import type {
+  PaymentMethod,
+  Transaction,
+  TransactionData,
+  TransactionUpdate,
+} from '../../lib/schemas/transaction.js'
+
+export type TransactionFilters = {
+  timezone: string
+  month?: string | undefined
+  from?: string | undefined
+  to?: string | undefined
+  type?: TxType | undefined
+  categoryId?: string | undefined
+  paymentMethod?: PaymentMethod | undefined
+  q?: string | undefined
+}
+
+export interface TransactionRepo {
+  list(userId: string, filters: TransactionFilters, page: { cursor?: string | undefined; limit: number }): Promise<Paginated<Transaction>>
+  findById(userId: string, id: string): Promise<Transaction | null>
+  create(userId: string, data: TransactionData): Promise<Transaction>
+  update(userId: string, id: string, data: TransactionUpdate): Promise<Transaction | null>
+  remove(userId: string, id: string): Promise<boolean>
+  exportAll(userId: string): Promise<Transaction[]>
+}
+
+export interface SettingsRepo {
+  get(userId: string): Promise<Settings>
+  getTimezone(userId: string): Promise<string>
+  getPushTarget(userId: string): Promise<{ fcmToken: string | null }>
+  update(userId: string, data: SettingsUpdate): Promise<Settings>
+}
 
 export type UserRow = {
   id: string

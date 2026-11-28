@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { DEFAULT_CATEGORIES, type Category } from '../src/lib/schemas/category'
 import type { AppDeps, Repos } from '../src/server/deps'
+import type { Settings } from '../src/lib/schemas/settings'
+import type { Transaction } from '../src/lib/schemas/transaction'
 import type {
   CategoryRepo,
   RefreshTokenRepo,
   RefreshTokenRow,
+  SettingsRepo,
+  TransactionRepo,
   UserRepo,
   UserRow,
 } from '../src/server/repositories/types'
@@ -86,11 +90,79 @@ export function fakeCategoryRepo(store: { categories: (Category & { userId: stri
   }
 }
 
+export function fakeTransactionRepo(store: { transactions: (Transaction & { userId: string })[] }): TransactionRepo {
+  const strip = ({ userId: _u, ...t }: Transaction & { userId: string }): Transaction => t
+  const mine = (userId: string) => store.transactions.filter((t) => t.userId === userId)
+  return {
+    list: async (userId, f, page) => {
+      const items = mine(userId)
+        .filter((t) => (!f.type || t.type === f.type) && (!f.categoryId || t.categoryId === f.categoryId))
+        .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+        .slice(0, page.limit)
+        .map(strip)
+      return { items, nextCursor: null }
+    },
+    findById: async (userId, id) => {
+      const t = mine(userId).find((x) => x.id === id)
+      return t ? strip(t) : null
+    },
+    create: async (userId, data) => {
+      const now = new Date().toISOString()
+      const t = { ...data, id: randomUUID(), userId, createdAt: now, occurredAt: new Date(data.occurredAt).toISOString() }
+      store.transactions.push(t)
+      return strip(t)
+    },
+    update: async (userId, id, data) => {
+      const t = mine(userId).find((x) => x.id === id)
+      if (!t) return null
+      Object.assign(t, data)
+      return strip(t)
+    },
+    remove: async (userId, id) => {
+      const before = store.transactions.length
+      store.transactions = store.transactions.filter((t) => !(t.userId === userId && t.id === id))
+      return store.transactions.length < before
+    },
+    exportAll: async (userId) => mine(userId).map(strip),
+  }
+}
+
+export function fakeSettingsRepo(): SettingsRepo {
+  const map = new Map<string, Settings & { fcmToken: string | null }>()
+  const get = (userId: string) => {
+    if (!map.has(userId)) {
+      map.set(userId, {
+        timezone: 'Asia/Ho_Chi_Minh',
+        notifyTime: '21:00',
+        currency: 'VND',
+        currencyDisplay: 'symbol',
+        theme: 'system',
+        hasPushToken: false,
+        fcmToken: null,
+      })
+    }
+    return map.get(userId)!
+  }
+  const pub = ({ fcmToken: _f, ...s }: Settings & { fcmToken: string | null }): Settings => s
+  return {
+    get: async (userId) => pub(get(userId)),
+    getTimezone: async (userId) => get(userId).timezone,
+    getPushTarget: async (userId) => ({ fcmToken: get(userId).fcmToken }),
+    update: async (userId, data) => {
+      const s = get(userId)
+      Object.assign(s, data)
+      if ('fcmToken' in data) s.hasPushToken = Boolean(data.fcmToken)
+      return pub(s)
+    },
+  }
+}
+
 export function makeFakeStore() {
   return {
     users: [] as UserRow[],
     categories: [] as (Category & { userId: string })[],
     refreshTokens: [] as RefreshTokenRow[],
+    transactions: [] as (Transaction & { userId: string })[],
   }
 }
 
@@ -102,6 +174,8 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     users: fakeUserRepo(store),
     refreshTokens: fakeRefreshTokenRepo(store.refreshTokens),
     categories: fakeCategoryRepo(store),
+    transactions: fakeTransactionRepo(store),
+    settings: fakeSettingsRepo(),
     ...extra,
   } as Repos
   return { repos: () => repos, secrets: () => TEST_SECRETS }
