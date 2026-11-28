@@ -11,8 +11,8 @@ test('đăng ký, thêm giao dịch, đăng xuất và đăng nhập lại', asy
 
   await page.goto('/register')
   await page.getByLabel('Tên hiển thị').fill('E2E Tester')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mật khẩu').fill(password)
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
 
   await expect(page.getByRole('heading', { name: /Chào Tester/ })).toBeVisible()
@@ -36,8 +36,8 @@ test('đăng ký, thêm giao dịch, đăng xuất và đăng nhập lại', asy
   await expect(page).toHaveURL(/\/login$/)
 
   // Đăng nhập lại → dữ liệu vẫn còn
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mật khẩu').fill(password)
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await page.getByRole('link', { name: 'Giao dịch' }).first().click()
   await expect(page.getByText('Bún chả e2e')).toBeVisible()
@@ -45,8 +45,8 @@ test('đăng ký, thêm giao dịch, đăng xuất và đăng nhập lại', asy
 
 test('sai mật khẩu → báo lỗi, không vào app', async ({ page }) => {
   await page.goto('/login')
-  await page.getByLabel('Email').fill('khong-ton-tai@example.com')
-  await page.getByLabel('Mật khẩu').fill('sai-mat-khau')
+  await page.getByLabel('Email', { exact: true }).fill('khong-ton-tai@example.com')
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('sai-mat-khau')
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không đúng')
   await expect(page).toHaveURL(/\/login$/)
