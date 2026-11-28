@@ -82,7 +82,76 @@ Kiểm tra: `https://<app>.vercel.app/api/health?db=1` → `{"ok":true,"db":"up"
 
 ## Android (Capacitor)
 
-> Hoàn thiện ở P9. Phạm vi: build & chạy trên emulator/thiết bị thật — **không** phát hành Google Play.
+Phạm vi: build & cài trên emulator/điện thoại thật (APK). **Không** phát hành Google Play.
+
+- appId: `com.quangminh.sotietkiem` · Capacitor 8 · minSdk 24 · target/compileSdk 36
+- Webview chạy ở origin `https://localhost`, gọi API production qua `VITE_API_BASE_URL` (CORS đã cho phép).
+
+### Chuẩn bị (một lần)
+
+```bash
+# JDK 21 — Gradle 8.14 KHÔNG chạy được trên JDK 25, Capacitor 8 cần Java 21
+brew install openjdk@21
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home   # thêm vào ~/.zshrc
+
+# Android SDK: Android Studio (khuyên dùng) hoặc `brew install --cask android-commandlinetools`
+# SDK Platform 36 + Build-Tools 35 sẽ được Gradle tự tải lần build đầu.
+
+cp .env.android.example .env.android     # VITE_API_BASE_URL=https://<app>.vercel.app/api
+```
+
+Thư mục `android/` đã được tạo sẵn bằng `npx cap add android` và commit trong repo — **không** cần chạy lại.
+
+### Mỗi lần build
+
+```bash
+pnpm build:android && npx cap sync android    # build web (mode android) + copy vào android/
+pnpm android:apk                              # = lệnh trên + ./gradlew assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Cài lên điện thoại / emulator
+
+```bash
+# Điện thoại: bật Tuỳ chọn nhà phát triển → Gỡ lỗi USB, cắm cáp
+adb devices
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+# Hoặc chạy thẳng (chọn thiết bị/emulator)
+npx cap run android
+
+# Hoặc mở Android Studio → Run ▶
+pnpm cap:open:android
+```
+
+Emulator: Android Studio → **Device Manager** → tạo Pixel (API 34+). Gỡ lỗi webview: mở `chrome://inspect` trên Chrome máy tính khi app debug đang chạy.
+
+**Kiểm tra sau khi cài:** đăng ký/đăng nhập → thêm giao dịch → mở Cài đặt → Xuất CSV (mở bảng chia sẻ) → nút Back phần cứng đóng sheet/lùi trang.
+
+### APK release đã ký (cài tay, không qua Play)
+
+```bash
+keytool -genkey -v -keystore android/sotietkiem-release.jks -alias sotietkiem \
+  -keyalg RSA -keysize 2048 -validity 10000
+cat > android/keystore.properties <<'EOF'
+storeFile=../sotietkiem-release.jks
+storePassword=<mật khẩu>
+keyAlias=sotietkiem
+keyPassword=<mật khẩu>
+EOF
+pnpm android:release    # → android/app/build/outputs/apk/release/app-release.apk
+```
+
+`*.jks` và `keystore.properties` đã nằm trong `.gitignore` — giữ bản sao an toàn, mất keystore thì không cập nhật đè được bản đã cài.
+
+### Lỗi thường gặp
+
+| Lỗi | Cách xử lý |
+|---|---|
+| `Unsupported class file major version 69` | Gradle đang chạy bằng JDK 25 → đặt `JAVA_HOME` về JDK 21 |
+| `invalid source release: 21` | Đang dùng JDK 17 → JDK 21 |
+| App mở nhưng báo "Không kết nối được máy chủ" | Kiểm tra `.env.android` rồi build lại; API Vercel phải chạy (`/api/health`) |
+| `SDK location not found` | Tạo `android/local.properties` với `sdk.dir=/Users/<bạn>/Library/Android/sdk` |
 
 ## Scripts
 

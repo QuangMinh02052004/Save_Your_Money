@@ -16,7 +16,7 @@ export function AddTransactionFab() {
       type="button"
       onClick={() => openNew()}
       aria-label={vi.tx.add}
-      className="bg-primary text-primary-foreground fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex size-14 items-center justify-center rounded-full shadow-lg transition-transform active:scale-95 md:hidden"
+      className="bg-primary text-primary-foreground fixed right-4 bottom-[calc(5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] z-40 flex size-14 items-center justify-center rounded-full shadow-lg transition-transform active:scale-95 md:hidden"
     >
       <Plus className="size-7" />
     </button>

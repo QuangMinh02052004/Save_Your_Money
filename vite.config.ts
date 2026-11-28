@@ -20,5 +20,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // bundle đầu ~220 kB gzip (React + Radix + zod); Recharts đã tách riêng
+    chunkSizeWarningLimit: 800,
   },
 })
