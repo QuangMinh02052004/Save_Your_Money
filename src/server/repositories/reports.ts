@@ -1,5 +1,5 @@
-import { and, eq, sql } from 'drizzle-orm'
-import type { MonthTotals } from '../../lib/schemas/report.js'
+import { and, desc, eq, sql } from 'drizzle-orm'
+import type { Granularity, MonthTotals, TrendPoint } from '../../lib/schemas/report.js'
 import type { Db } from '../db.js'
 import { transactions } from '../schema.js'
 import { inMonth } from '../sql.js'
@@ -19,5 +19,47 @@ export function createReportRepo(db: Db): ReportRepo {
 
   return {
     totals,
+
+    async byCategory(userId, month, tz, type) {
+      const total = sql<string>`sum(${transactions.amount})`
+      const rows = await db
+        .select({ categoryId: transactions.categoryId, total, count: sql<string>`count(*)` })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.userId, userId),
+            eq(transactions.type, type),
+            inMonth(transactions.occurredAt, month, tz),
+          ),
+        )
+        .groupBy(transactions.categoryId)
+        .orderBy(desc(total))
+      return rows.map((r) => ({ categoryId: r.categoryId, total: Number(r.total), count: Number(r.count) }))
+    },
+
+    async trend(userId, month, tz, granularity: Granularity) {
+      const local = sql`(${transactions.occurredAt} at time zone ${tz})`
+      const period =
+        granularity === 'day'
+          ? sql<string>`to_char(${local}, 'YYYY-MM-DD')`
+          : granularity === 'week'
+            ? sql<string>`to_char(date_trunc('week', ${local}), 'YYYY-MM-DD')`
+            : sql<string>`to_char(${local}, 'YYYY-MM')`
+
+      // 'month' = 12 tháng tính tới tháng đang xem
+      const range =
+        granularity === 'month'
+          ? sql`(${transactions.occurredAt} >= ((${`${month}-01`}::timestamp - interval '11 months') at time zone ${tz})
+               and ${transactions.occurredAt} < ((${`${month}-01`}::timestamp + interval '1 month') at time zone ${tz}))`
+          : inMonth(transactions.occurredAt, month, tz)
+
+      const rows = await db
+        .select({ period, income: sumBy('income'), expense: sumBy('expense') })
+        .from(transactions)
+        .where(and(eq(transactions.userId, userId), range))
+        .groupBy(sql`1`)
+        .orderBy(sql`1`)
+      return rows.map((r): TrendPoint => ({ period: r.period, income: Number(r.income), expense: Number(r.expense) }))
+    },
   }
 }

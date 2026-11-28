@@ -7,6 +7,7 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { ReportsPage } from '@/features/reports/ReportsPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { vi } from '@/lib/i18n/vi'
 import { AppShell } from './layout/AppShell'
@@ -29,7 +30,7 @@ export const router = createBrowserRouter([
           { index: true, element: <DashboardPage /> },
           { path: 'transactions', element: <TransactionsPage /> },
           { path: 'budgets', element: <BudgetsPage /> },
-          { path: 'reports', element: <PlaceholderPage title={vi.nav.reports} /> },
+          { path: 'reports', element: <ReportsPage /> },
           { path: 'goals', element: <PlaceholderPage title={vi.nav.goals} /> },
           { path: 'settings', element: <PlaceholderPage title={vi.nav.settings} /> },
           { path: 'settings/categories', element: <CategoriesPage /> },

@@ -1,7 +1,7 @@
 import type { AlertFlagUpdate, BudgetAlertState, BudgetCreateInput } from '../../lib/schemas/budget.js'
 import type { Category, CategoryCreateInput, CategoryUpdateInput } from '../../lib/schemas/category.js'
 import type { Paginated, TxType } from '../../lib/schemas/common.js'
-import type { MonthTotals } from '../../lib/schemas/report.js'
+import type { CategoryTotal, Granularity, MonthTotals, TrendPoint } from '../../lib/schemas/report.js'
 import type { Settings, SettingsUpdate } from '../../lib/schemas/settings.js'
 import type {
   PaymentMethod,
@@ -43,6 +43,8 @@ export interface BudgetRepo {
 
 export interface ReportRepo {
   totals(userId: string, month: string, tz: string): Promise<MonthTotals & { count: number }>
+  byCategory(userId: string, month: string, tz: string, type: TxType): Promise<CategoryTotal[]>
+  trend(userId: string, month: string, tz: string, granularity: Granularity): Promise<TrendPoint[]>
 }
 
 export interface SettingsRepo {

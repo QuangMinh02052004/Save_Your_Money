@@ -26,6 +26,9 @@
   --income: oklch(0.6 0.13 155);
   --expense: oklch(0.6 0.19 25);
   --warning: oklch(0.75 0.15 75);
+  /* Biểu đồ thu/chi: đã chạy validator dataviz (CVD ΔE ≥ 11 ở cả 2 mode) */
+  --chart-income: #0d9488;
+  --chart-expense: #ea8a2e;
   --chart-1: oklch(0.6 0.12 182);
   --chart-2: oklch(0.65 0.16 45);
   --chart-3: oklch(0.55 0.15 265);
@@ -55,6 +58,8 @@
   --income: oklch(0.74 0.14 155);
   --expense: oklch(0.72 0.16 25);
   --warning: oklch(0.8 0.14 80);
+  --chart-income: #2aa898;
+  --chart-expense: #e0823a;
   --chart-1: oklch(0.7 0.11 178);
   --chart-2: oklch(0.72 0.15 50);
   --chart-3: oklch(0.68 0.14 265);
@@ -89,6 +94,8 @@
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-warning: var(--warning);
+  --color-chart-income: var(--chart-income);
+  --color-chart-expense: var(--chart-expense);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
