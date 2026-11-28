@@ -94,6 +94,8 @@ export interface UserRepo {
   findById(id: string): Promise<UserRow | null>
   /** Tạo user + seed danh mục mặc định + settings trong 1 transaction. */
   createWithDefaults(input: { email: string; name: string; passwordHash: string }): Promise<UserRow>
+  /** Xoá giao dịch, ngân sách, mục tiêu, danh mục; seed lại danh mục mặc định. Nguyên tử. */
+  wipeData(userId: string): Promise<void>
 }
 
 export interface RefreshTokenRepo {

@@ -13,9 +13,21 @@ const decimalFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits:
 /** Intl dùng NBSP giữa số và ₫ — chuẩn hoá về space thường cho nhất quán. */
 const normalizeSpaces = (s: string) => s.replace(/\s/g, ' ')
 
-/** 1000000 → "1.000.000 ₫" */
-export function formatVND(amount: number): string {
-  return normalizeSpaces(vndFormatter.format(Math.round(amount)))
+export type CurrencyDisplay = 'symbol' | 'code' | 'short'
+
+let currencyDisplay: CurrencyDisplay = 'symbol'
+
+/** Đổi kiểu hiển thị tiền toàn app (từ Cài đặt). */
+export function setCurrencyDisplay(d: CurrencyDisplay) {
+  currencyDisplay = d
+}
+
+/** 1000000 → "1.000.000 ₫" | "1.000.000 VND" | "1.000.000đ" (theo cài đặt) */
+export function formatVND(amount: number, display: CurrencyDisplay = currencyDisplay): string {
+  const n = Math.round(amount)
+  if (display === 'code') return `${formatNumber(n)} VND`
+  if (display === 'short') return `${formatNumber(n)}đ`
+  return normalizeSpaces(vndFormatter.format(n))
 }
 
 /** 1000000 → "1.000.000" (dùng trong ô nhập) */

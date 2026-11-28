@@ -13,21 +13,23 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/store'
+import { useSettings, useUpdateSettings } from '@/features/settings/api'
 import { vi } from '@/lib/i18n/vi'
 import { resolveDark, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { NAV_ITEMS } from './nav-items'
 
 function ThemeToggle() {
-  const { preference, setPreference } = useTheme()
+  const preference = useTheme((s) => s.preference)
+  const update = useUpdateSettings()
   const isDark = resolveDark(preference, window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const toggle = () => {
+    const theme = isDark ? 'light' : 'dark'
+    useTheme.getState().setPreference(theme)
+    update.mutate({ theme }) // đồng bộ sang thiết bị khác
+  }
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={vi.theme.toggle}
-      onClick={() => setPreference(isDark ? 'light' : 'dark')}
-    >
+    <Button variant="ghost" size="icon" aria-label={vi.theme.toggle} onClick={toggle}>
       {isDark ? <Sun /> : <Moon />}
     </Button>
   )
@@ -64,6 +66,7 @@ function AccountMenu() {
 /** Sidebar ≥768px, bottom tab <768px. */
 export function AppShell() {
   const openNew = useTransactionSheet((s) => s.openNew)
+  useSettings() // áp theme + định dạng tiền từ server
   return (
     <div className="flex min-h-dvh">
       <aside className="bg-card sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r md:flex">

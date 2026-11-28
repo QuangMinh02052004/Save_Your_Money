@@ -1,6 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { NotFoundPage } from '@/components/common/NotFoundPage'
-import { PlaceholderPage } from '@/components/common/PlaceholderPage'
 import { PublicOnly, RequireAuth } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
@@ -9,8 +8,8 @@ import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { GoalsPage } from '@/features/goals/GoalsPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
-import { vi } from '@/lib/i18n/vi'
 import { AppShell } from './layout/AppShell'
 
 export const router = createBrowserRouter([
@@ -33,7 +32,7 @@ export const router = createBrowserRouter([
           { path: 'budgets', element: <BudgetsPage /> },
           { path: 'reports', element: <ReportsPage /> },
           { path: 'goals', element: <GoalsPage /> },
-          { path: 'settings', element: <PlaceholderPage title={vi.nav.settings} /> },
+          { path: 'settings', element: <SettingsPage /> },
           { path: 'settings/categories', element: <CategoriesPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

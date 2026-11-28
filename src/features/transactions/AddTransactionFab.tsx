@@ -1,10 +1,16 @@
 import { Plus } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { vi } from '@/lib/i18n/vi'
 import { useTransactionSheet } from './sheet-store'
+
+/** Trang có hành động chính riêng (cài đặt, mục tiêu) không hiện FAB để khỏi che nội dung. */
+const HIDDEN_ON = ['/settings', '/goals']
 
 /** Nút + nổi phía trên bottom tab (chỉ mobile). */
 export function AddTransactionFab() {
   const openNew = useTransactionSheet((s) => s.openNew)
+  const { pathname } = useLocation()
+  if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null
   return (
     <button
       type="button"

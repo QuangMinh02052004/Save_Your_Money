@@ -58,3 +58,12 @@ describe('formatDate / formatPercent', () => {
     expect(formatPercent(1)).toBe('100%')
   })
 })
+
+describe('formatVND theo kiểu hiển thị', () => {
+  it('symbol / code / short', () => {
+    expect(formatVND(1_500_000, 'symbol')).toBe('1.500.000 ₫')
+    expect(formatVND(1_500_000, 'code')).toBe('1.500.000 VND')
+    expect(formatVND(1_500_000, 'short')).toBe('1.500.000đ')
+    expect(formatVND(-2_000, 'short')).toBe('-2.000đ')
+  })
+})

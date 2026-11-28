@@ -24,6 +24,14 @@ export const TEST_SECRETS = {
 
 export function fakeUserRepo(store: { users: UserRow[]; categories: (Category & { userId: string })[] }): UserRepo {
   return {
+    wipeData: async (userId) => {
+      const s = store as FakeStore
+      s.transactions = s.transactions.filter((t) => t.userId !== userId)
+      s.budgets = s.budgets.filter((b) => b.userId !== userId)
+      s.goals = s.goals.filter((g) => g.userId !== userId)
+      s.categories = s.categories.filter((c) => c.userId !== userId)
+      for (const c of DEFAULT_CATEGORIES) s.categories.push({ ...c, id: randomUUID(), userId, isDefault: true })
+    },
     findByEmail: async (email) => store.users.find((u) => u.email === email) ?? null,
     findById: async (id) => store.users.find((u) => u.id === id) ?? null,
     createWithDefaults: async (input) => {
