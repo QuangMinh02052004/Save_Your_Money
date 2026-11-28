@@ -134,7 +134,7 @@ Emulator: Android Studio → **Device Manager** → tạo Pixel (API 34+). Gỡ 
 keytool -genkey -v -keystore android/sotietkiem-release.jks -alias sotietkiem \
   -keyalg RSA -keysize 2048 -validity 10000
 cat > android/keystore.properties <<'EOF'
-storeFile=../sotietkiem-release.jks
+storeFile=sotietkiem-release.jks
 storePassword=<mật khẩu>
 keyAlias=sotietkiem
 keyPassword=<mật khẩu>

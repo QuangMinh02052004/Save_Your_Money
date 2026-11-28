@@ -38,6 +38,9 @@ export async function syncDailyReminder(notifyTime: string | null): Promise<'sch
         body: vi.reminder.body,
         channelId: 'daily-reminder',
         schedule: { on: { hour: time.hour, minute: time.minute }, repeats: true, allowWhileIdle: true },
+        // Nhắc hằng tối không cần đúng từng giây → không xin quyền "Báo thức chính xác"
+        // (nếu không plugin mở màn Cài đặt Android ngay lần đầu mở app).
+        isExactNotification: false,
         extra: { route: '/' },
       },
     ],
