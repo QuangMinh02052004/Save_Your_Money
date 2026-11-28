@@ -4,6 +4,7 @@ import { api } from '@/lib/api-client'
 import { formatPercent } from '@/lib/format'
 import type { Paginated } from '@/lib/schemas/common'
 import type { PaymentMethod, Transaction, TransactionInput } from '@/lib/schemas/transaction'
+import type { BudgetAlert } from '@/lib/schemas/budget'
 import type { TxType } from '@/lib/schemas/common'
 
 export type TxFilters = {
@@ -15,14 +16,7 @@ export type TxFilters = {
   limit?: number
 }
 
-export type BudgetAlert = {
-  budgetId: string
-  categoryId: string | null
-  month: string
-  level: 80 | 100
-  spent: number
-  limit: number
-}
+export type { BudgetAlert }
 
 type WriteResponse = { transaction: Transaction; alerts: BudgetAlert[] }
 

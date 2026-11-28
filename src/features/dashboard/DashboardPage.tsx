@@ -6,6 +6,8 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/states
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/store'
+import { BudgetAlertBanner } from '@/features/budgets/BudgetAlertBanner'
+import { BudgetOverviewCard } from '@/features/budgets/BudgetOverviewCard'
 import { useRecentTransactions } from '@/features/transactions/api'
 import { useTransactionSheet } from '@/features/transactions/sheet-store'
 import { TransactionRow } from '@/features/transactions/TransactionList'
@@ -73,7 +75,13 @@ export function DashboardPage() {
         <MonthSwitcher month={month} onChange={setMonth} />
       </div>
       <SummaryCard month={month} />
-      <RecentTransactions />
+      <BudgetAlertBanner month={month} />
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <RecentTransactions />
+        <div className="order-first lg:order-none">
+          <BudgetOverviewCard month={month} />
+        </div>
+      </div>
     </section>
   )
 }

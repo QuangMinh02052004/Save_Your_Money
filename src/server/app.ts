@@ -5,6 +5,7 @@ import { buildAllowedOrigins, resolveOrigin } from './cors.js'
 import { defaultDeps, type AppDeps, type AppEnv } from './deps.js'
 import { ApiError, type ApiErrorBody } from './errors.js'
 import { authRoutes } from './routes/auth.js'
+import { budgetRoutes } from './routes/budgets.js'
 import { categoryRoutes } from './routes/categories.js'
 import { healthRoutes } from './routes/health.js'
 import { reportRoutes } from './routes/reports.js'
@@ -37,6 +38,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
   app.route('/categories', categoryRoutes)
   app.route('/transactions', transactionRoutes)
   app.route('/reports', reportRoutes)
+  app.route('/budgets', budgetRoutes)
 
   app.notFound((c) =>
     c.json<ApiErrorBody>({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy' } }, 404),

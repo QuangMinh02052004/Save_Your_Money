@@ -1,11 +1,15 @@
+import type { Context } from 'hono'
+import type { BudgetAlert } from '../lib/schemas/budget.js'
 import { getDb } from './db.js'
 import { getEnv } from './env.js'
+import { createBudgetRepo } from './repositories/budgets.js'
 import { createCategoryRepo } from './repositories/categories.js'
 import { createRefreshTokenRepo } from './repositories/refresh-tokens.js'
 import { createReportRepo } from './repositories/reports.js'
 import { createSettingsRepo } from './repositories/settings.js'
 import { createTransactionRepo } from './repositories/transactions.js'
 import type {
+  BudgetRepo,
   CategoryRepo,
   RefreshTokenRepo,
   ReportRepo,
@@ -23,12 +27,19 @@ export type Repos = {
   transactions: TransactionRepo
   settings: SettingsRepo
   reports: ReportRepo
+  budgets: BudgetRepo
+}
+
+export type Notifier = {
+  budgetAlerts(c: Context<AppEnv>, alerts: BudgetAlert[]): Promise<void>
 }
 
 /** Lazy để route không chạm DB (health) và unit test không cần DATABASE_URL. */
 export type AppDeps = {
   repos: () => Repos
   secrets: () => TokenSecrets
+  /** Gửi push (P10). Không có = bỏ qua. */
+  notify?: Notifier
 }
 
 let cachedRepos: Repos | undefined
@@ -44,6 +55,7 @@ export const defaultDeps: AppDeps = {
         transactions: createTransactionRepo(db),
         settings: createSettingsRepo(db),
         reports: createReportRepo(db),
+        budgets: createBudgetRepo(db),
       }
     }
     return cachedRepos

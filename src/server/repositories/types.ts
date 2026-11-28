@@ -1,3 +1,4 @@
+import type { AlertFlagUpdate, BudgetAlertState, BudgetCreateInput } from '../../lib/schemas/budget.js'
 import type { Category, CategoryCreateInput, CategoryUpdateInput } from '../../lib/schemas/category.js'
 import type { Paginated, TxType } from '../../lib/schemas/common.js'
 import type { MonthTotals } from '../../lib/schemas/report.js'
@@ -27,6 +28,17 @@ export interface TransactionRepo {
   update(userId: string, id: string, data: TransactionUpdate): Promise<Transaction | null>
   remove(userId: string, id: string): Promise<boolean>
   exportAll(userId: string): Promise<Transaction[]>
+}
+
+export interface BudgetRepo {
+  listWithUsage(userId: string, month: string, tz: string): Promise<BudgetAlertState[]>
+  findById(userId: string, id: string): Promise<{ id: string; month: string; categoryId: string | null } | null>
+  /** null nếu đã có ngân sách cho (danh mục, tháng) */
+  create(userId: string, input: BudgetCreateInput): Promise<string | null>
+  updateLimit(userId: string, id: string, limitAmount: number): Promise<boolean>
+  remove(userId: string, id: string): Promise<boolean>
+  copyMonth(userId: string, from: string, to: string): Promise<number>
+  setAlertFlags(userId: string, updates: AlertFlagUpdate[]): Promise<void>
 }
 
 export interface ReportRepo {

@@ -3,7 +3,9 @@ import { DEFAULT_CATEGORIES, type Category } from '../src/lib/schemas/category'
 import type { AppDeps, Repos } from '../src/server/deps'
 import type { Settings } from '../src/lib/schemas/settings'
 import type { Transaction } from '../src/lib/schemas/transaction'
+import type { BudgetAlertState } from '../src/lib/schemas/budget'
 import type {
+  BudgetRepo,
   CategoryRepo,
   RefreshTokenRepo,
   RefreshTokenRow,
@@ -157,12 +159,63 @@ export function fakeSettingsRepo(): SettingsRepo {
   }
 }
 
+type FakeBudget = BudgetAlertState & { userId: string }
+
+/** Ngân sách in-memory; spent tính từ store.transactions (bỏ qua múi giờ — đủ cho test). */
+export function fakeBudgetRepo(store: { budgets: FakeBudget[]; transactions: (Transaction & { userId: string })[] }): BudgetRepo {
+  const spentOf = (b: FakeBudget) =>
+    store.transactions
+      .filter((t) => t.userId === b.userId && t.type === 'expense' && t.occurredAt.slice(0, 7) === b.month)
+      .filter((t) => !b.categoryId || t.categoryId === b.categoryId)
+      .reduce((s, t) => s + t.amount, 0)
+  const mine = (userId: string) => store.budgets.filter((b) => b.userId === userId)
+  return {
+    listWithUsage: async (userId, month) =>
+      mine(userId)
+        .filter((b) => b.month === month)
+        .map(({ userId: _u, ...b }) => ({ ...b, spent: spentOf({ ...b, userId }) })),
+    findById: async (userId, id) => mine(userId).find((b) => b.id === id) ?? null,
+    create: async (userId, input) => {
+      if (mine(userId).some((b) => b.month === input.month && b.categoryId === input.categoryId)) return null
+      const id = randomUUID()
+      store.budgets.push({ ...input, id, userId, spent: 0, alerted80At: null, alerted100At: null })
+      return id
+    },
+    updateLimit: async (userId, id, limitAmount) => {
+      const b = mine(userId).find((x) => x.id === id)
+      if (b) b.limitAmount = limitAmount
+      return Boolean(b)
+    },
+    remove: async (userId, id) => {
+      const before = store.budgets.length
+      store.budgets = store.budgets.filter((b) => !(b.userId === userId && b.id === id))
+      return store.budgets.length < before
+    },
+    copyMonth: async (userId, from, to) => {
+      let n = 0
+      for (const b of mine(userId).filter((x) => x.month === from)) {
+        if (mine(userId).some((x) => x.month === to && x.categoryId === b.categoryId)) continue
+        store.budgets.push({ ...b, id: randomUUID(), month: to, alerted80At: null, alerted100At: null })
+        n++
+      }
+      return n
+    },
+    setAlertFlags: async (userId, updates) => {
+      for (const u of updates) {
+        const b = mine(userId).find((x) => x.id === u.id)
+        if (b) Object.assign(b, { alerted80At: u.alerted80At, alerted100At: u.alerted100At })
+      }
+    },
+  }
+}
+
 export function makeFakeStore() {
   return {
     users: [] as UserRow[],
     categories: [] as (Category & { userId: string })[],
     refreshTokens: [] as RefreshTokenRow[],
     transactions: [] as (Transaction & { userId: string })[],
+    budgets: [] as FakeBudget[],
   }
 }
 
@@ -176,6 +229,7 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     categories: fakeCategoryRepo(store),
     transactions: fakeTransactionRepo(store),
     settings: fakeSettingsRepo(),
+    budgets: fakeBudgetRepo(store),
     ...extra,
   } as Repos
   return { repos: () => repos, secrets: () => TEST_SECRETS }
