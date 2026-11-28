@@ -91,3 +91,20 @@ describe('categories routes', () => {
     expect(res.status).toBe(401)
   })
 })
+
+describe('sortCategories', () => {
+  it('mặc định theo thứ tự seed, tự tạo sau mặc định, fallback cuối; chi trước thu', async () => {
+    const { sortCategories } = await import('../src/server/repositories/categories')
+    const mk = (name: string, type: 'income' | 'expense', isDefault = true, isFallback = false) => ({
+      id: name, name, type, icon: 'wallet' as const, color: '#000000', isDefault, isFallback,
+    })
+    const sorted = sortCategories([
+      mk('Lương', 'income'),
+      mk('Khác', 'expense', true, true),
+      mk('Cà phê', 'expense', false),
+      mk('Giải trí', 'expense'),
+      mk('Ăn uống', 'expense'),
+    ])
+    expect(sorted.map((c) => c.name)).toEqual(['Ăn uống', 'Giải trí', 'Cà phê', 'Khác', 'Lương'])
+  })
+})

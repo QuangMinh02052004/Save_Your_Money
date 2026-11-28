@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm'
-import type { Category } from '../../lib/schemas/category.js'
+import { and, asc, eq, ne, sql } from 'drizzle-orm'
+import { DEFAULT_CATEGORIES, type Category } from '../../lib/schemas/category.js'
 import type { Db } from '../db.js'
 import { categories, transactions } from '../schema.js'
 import type { CategoryRepo } from './types.js'
@@ -16,6 +16,17 @@ const columns = {
 
 const cast = (row: unknown) => row as Category
 
+/** Danh mục mặc định cùng created_at (seed 1 batch) → sắp theo thứ tự seed cho ổn định. */
+const seedIndex = new Map(DEFAULT_CATEGORIES.map((c, i) => [`${c.type}:${c.name}`, i]))
+export function sortCategories(items: Category[]): Category[] {
+  const rank = (c: Category) =>
+    c.isFallback ? 10_000 : c.isDefault ? (seedIndex.get(`${c.type}:${c.name}`) ?? 500) : 1_000
+  return items
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => a.c.type.localeCompare(b.c.type) || rank(a.c) - rank(b.c) || a.i - b.i)
+    .map((x) => x.c)
+}
+
 export function createCategoryRepo(db: Db): CategoryRepo {
   return {
     async list(userId) {
@@ -23,9 +34,9 @@ export function createCategoryRepo(db: Db): CategoryRepo {
         .select(columns)
         .from(categories)
         .where(eq(categories.userId, userId))
-        // mặc định trước, fallback cuối cùng, còn lại theo thời gian tạo
-        .orderBy(asc(categories.type), asc(categories.isFallback), desc(categories.isDefault), asc(categories.createdAt))
-      return rows.map(cast)
+        // thứ tự hiển thị do sortCategories quyết định (seed → tự tạo → fallback)
+        .orderBy(asc(categories.createdAt), asc(categories.id))
+      return sortCategories(rows.map(cast))
     },
 
     async findById(userId, id) {
