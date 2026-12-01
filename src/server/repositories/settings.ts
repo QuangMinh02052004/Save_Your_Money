@@ -13,6 +13,7 @@ const toSettings = (r: Row): Settings => ({
   currencyDisplay: r.currencyDisplay,
   theme: r.theme,
   hasPushToken: Boolean(r.fcmToken),
+  openingBalance: r.openingBalance === null ? null : Number(r.openingBalance),
 })
 
 export function createSettingsRepo(db: Db): SettingsRepo {
@@ -37,6 +38,21 @@ export function createSettingsRepo(db: Db): SettingsRepo {
 
     async getTimezone(userId) {
       return (await getRow(userId)).timezone
+    },
+
+    async getOpeningBalance(userId) {
+      const row = await getRow(userId)
+      return row.openingBalance === null ? null : Number(row.openingBalance)
+    },
+
+    async setOpeningBalance(userId, value) {
+      await getRow(userId)
+      const [row] = await db
+        .update(settings)
+        .set({ openingBalance: value, updatedAt: sql`now()` })
+        .where(eq(settings.userId, userId))
+        .returning()
+      return toSettings(row!)
     },
 
     async getPushTarget(userId) {

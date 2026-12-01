@@ -176,5 +176,7 @@ export const settings = pgTable('settings', {
   currencyDisplay: currencyDisplayEnum('currency_display').notNull().default('symbol'),
   theme: themeEnum('theme').notNull().default('system'),
   fcmToken: text('fcm_token'),
+  /** Số tiền có lúc bắt đầu dùng app. NULL = chưa nhập. Số tiền hiện có = ban đầu + thu − chi. */
+  openingBalance: money('opening_balance'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

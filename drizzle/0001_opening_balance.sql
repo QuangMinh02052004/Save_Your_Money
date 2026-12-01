@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "opening_balance" numeric(15, 0);

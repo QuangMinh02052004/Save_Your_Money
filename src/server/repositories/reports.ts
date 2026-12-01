@@ -37,6 +37,35 @@ export function createReportRepo(db: Db): ReportRepo {
       return rows.map((r) => ({ categoryId: r.categoryId, total: Number(r.total), count: Number(r.count) }))
     },
 
+    async balanceTotals(userId, month, tz) {
+      const signed = sql`case when ${transactions.type} = 'income' then ${transactions.amount} else -${transactions.amount} end`
+      const monthStart = sql`(${`${month}-01`}::timestamp at time zone ${tz})`
+      const [[net], days] = await Promise.all([
+        db
+          .select({
+            all: sql<string>`coalesce(sum(${signed}), 0)`,
+            before: sql<string>`coalesce(sum(${signed}) filter (where ${transactions.occurredAt} < ${monthStart}), 0)`,
+          })
+          .from(transactions)
+          .where(eq(transactions.userId, userId)),
+        db
+          .select({
+            day: sql<string>`to_char(${transactions.occurredAt} at time zone ${tz}, 'YYYY-MM-DD')`,
+            income: sumBy('income'),
+            expense: sumBy('expense'),
+          })
+          .from(transactions)
+          .where(and(eq(transactions.userId, userId), inMonth(transactions.occurredAt, month, tz)))
+          .groupBy(sql`1`)
+          .orderBy(sql`1`),
+      ])
+      return {
+        netAll: Number(net?.all ?? 0),
+        netBeforeMonth: Number(net?.before ?? 0),
+        days: days.map((d) => ({ day: d.day, income: Number(d.income), expense: Number(d.expense) })),
+      }
+    },
+
     async trend(userId, month, tz, granularity: Granularity) {
       const local = sql`(${transactions.occurredAt} at time zone ${tz})`
       const period =

@@ -9,6 +9,7 @@ import type {
   GoalDeposit,
   GoalUpdateInput,
 } from '../../lib/schemas/goal.js'
+import type { DayTotals } from '../../lib/schemas/balance.js'
 import type { CategoryTotal, Granularity, MonthTotals, TrendPoint } from '../../lib/schemas/report.js'
 import type { Settings, SettingsUpdate } from '../../lib/schemas/settings.js'
 import type {
@@ -64,12 +65,16 @@ export interface ReportRepo {
   totals(userId: string, month: string, tz: string): Promise<MonthTotals & { count: number }>
   byCategory(userId: string, month: string, tz: string, type: TxType): Promise<CategoryTotal[]>
   trend(userId: string, month: string, tz: string, granularity: Granularity): Promise<TrendPoint[]>
+  /** Thu − chi toàn thời gian, thu − chi trước tháng, và tổng thu/chi từng ngày trong tháng (theo múi giờ user). */
+  balanceTotals(userId: string, month: string, tz: string): Promise<{ netAll: number; netBeforeMonth: number; days: DayTotals[] }>
 }
 
 export interface SettingsRepo {
   get(userId: string): Promise<Settings>
   getTimezone(userId: string): Promise<string>
   getPushTarget(userId: string): Promise<{ fcmToken: string | null }>
+  getOpeningBalance(userId: string): Promise<number | null>
+  setOpeningBalance(userId: string, value: number | null): Promise<Settings>
   update(userId: string, data: SettingsUpdate): Promise<Settings>
 }
 

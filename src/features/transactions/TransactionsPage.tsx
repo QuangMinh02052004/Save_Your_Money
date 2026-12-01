@@ -1,5 +1,5 @@
 import { Loader2, Plus, Search } from 'lucide-react'
-import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { MonthSwitcher } from '@/components/common/MonthSwitcher'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/states'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCategories } from '@/features/categories/api'
+import { useBalance } from '@/features/reports/api'
 import { vi } from '@/lib/i18n/vi'
 import { currentMonth } from '@/lib/month'
 import type { TxType } from '@/lib/schemas/common'
@@ -35,6 +36,14 @@ export function TransactionsPage() {
   const query = useTransactions(filters)
   const items = query.data?.pages.flatMap((p) => p.items) ?? []
   const hasFilters = type !== ALL || categoryId !== ALL || Boolean(q)
+  const balance = useBalance(month)
+  const closingByDay = useMemo(
+    () =>
+      balance.data && balance.data.openingBalance !== null
+        ? new Map(balance.data.days.map((d) => [d.day, d.end]))
+        : undefined,
+    [balance.data],
+  )
 
   // Tự tải thêm khi cuộn tới cuối
   const sentinel = useRef<HTMLDivElement>(null)
@@ -117,7 +126,7 @@ export function TransactionsPage() {
         />
       ) : (
         <>
-          <GroupedTransactionList items={items} />
+          <GroupedTransactionList items={items} closingByDay={closingByDay} />
           <div ref={sentinel} />
           {hasNextPage && (
             <div className="flex justify-center">

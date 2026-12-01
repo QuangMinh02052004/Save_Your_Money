@@ -11,6 +11,7 @@ import type {
   GoalRepo,
   RefreshTokenRepo,
   RefreshTokenRow,
+  ReportRepo,
   SettingsRepo,
   TransactionRepo,
   UserRepo,
@@ -150,6 +151,7 @@ export function fakeSettingsRepo(): SettingsRepo {
         currencyDisplay: 'symbol',
         theme: 'system',
         hasPushToken: false,
+        openingBalance: null,
         fcmToken: null,
       })
     }
@@ -160,11 +162,45 @@ export function fakeSettingsRepo(): SettingsRepo {
     get: async (userId) => pub(get(userId)),
     getTimezone: async (userId) => get(userId).timezone,
     getPushTarget: async (userId) => ({ fcmToken: get(userId).fcmToken }),
+    getOpeningBalance: async (userId) => get(userId).openingBalance,
+    setOpeningBalance: async (userId, value) => {
+      get(userId).openingBalance = value
+      return pub(get(userId))
+    },
     update: async (userId, data) => {
       const s = get(userId)
       Object.assign(s, data)
       if ('fcmToken' in data) s.hasPushToken = Boolean(data.fcmToken)
       return pub(s)
+    },
+  }
+}
+
+/** Chỉ balanceTotals; ngày tính theo múi giờ truyền vào. */
+export function fakeReportRepo(store: { transactions: (Transaction & { userId: string })[] }): ReportRepo {
+  const dayIn = (iso: string, tz: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+  const notImpl = () => Promise.reject(new Error('not implemented in fake'))
+  return {
+    totals: notImpl,
+    byCategory: notImpl,
+    trend: notImpl,
+    balanceTotals: async (userId, month, tz) => {
+      const mine = store.transactions.filter((t) => t.userId === userId)
+      const signed = (t: Transaction) => (t.type === 'income' ? t.amount : -t.amount)
+      const days = new Map<string, { day: string; income: number; expense: number }>()
+      let netAll = 0
+      let netBeforeMonth = 0
+      for (const t of mine) {
+        const day = dayIn(t.occurredAt, tz)
+        netAll += signed(t)
+        if (day < `${month}-01`) netBeforeMonth += signed(t)
+        if (!day.startsWith(month)) continue
+        const d = days.get(day) ?? { day, income: 0, expense: 0 }
+        d[t.type] += t.amount
+        days.set(day, d)
+      }
+      return { netAll, netBeforeMonth, days: [...days.values()] }
     },
   }
 }
@@ -305,6 +341,7 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     categories: fakeCategoryRepo(store),
     transactions: fakeTransactionRepo(store),
     settings: fakeSettingsRepo(),
+    reports: fakeReportRepo(store),
     budgets: fakeBudgetRepo(store),
     goals: fakeGoalRepo(store),
     ...extra,

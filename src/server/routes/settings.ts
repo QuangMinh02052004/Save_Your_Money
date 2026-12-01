@@ -1,5 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { openingFromCurrent, setBalanceSchema } from '../../lib/schemas/balance.js'
+import { monthInTimeZone } from '../../lib/schemas/budget.js'
 import { settingsUpdateSchema } from '../../lib/schemas/settings.js'
 import type { AppEnv } from '../deps.js'
 import { ApiError } from '../errors.js'
@@ -15,6 +17,14 @@ export const settingsRoutes = new Hono<AppEnv>()
   .patch('/', async (c) => {
     const input = await parseJson(c, settingsUpdateSchema)
     return c.json(await c.var.deps.repos().settings.update(c.var.userId, input))
+  })
+  /** "Tôi đang có X" → lưu số dư ban đầu tương ứng. */
+  .put('/balance', async (c) => {
+    const { current } = await parseJson(c, setBalanceSchema)
+    const repos = c.var.deps.repos()
+    const tz = await repos.settings.getTimezone(c.var.userId)
+    const { netAll } = await repos.reports.balanceTotals(c.var.userId, monthInTimeZone(new Date(), tz), tz)
+    return c.json(await repos.settings.setOpeningBalance(c.var.userId, openingFromCurrent(current, netAll)))
   })
   /** Gửi thông báo thử tới thiết bị đã đăng ký FCM */
   .post('/push-test', async (c) => {

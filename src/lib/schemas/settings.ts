@@ -35,4 +35,6 @@ export type Settings = {
   currencyDisplay: CurrencyDisplay
   theme: (typeof THEMES)[number]
   hasPushToken: boolean
+  /** null = chưa nhập số tiền đang có */
+  openingBalance: number | null
 }
