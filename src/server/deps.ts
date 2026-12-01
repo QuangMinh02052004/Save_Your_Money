@@ -2,6 +2,7 @@ import type { Context } from 'hono'
 import type { BudgetAlert } from '../lib/schemas/budget.js'
 import { getDb } from './db.js'
 import { getEnv } from './env.js'
+import { createAttachmentRepo } from './repositories/attachments.js'
 import { createBudgetRepo } from './repositories/budgets.js'
 import { createCategoryRepo } from './repositories/categories.js'
 import { createGoalRepo } from './repositories/goals.js'
@@ -10,6 +11,7 @@ import { createReportRepo } from './repositories/reports.js'
 import { createSettingsRepo } from './repositories/settings.js'
 import { createTransactionRepo } from './repositories/transactions.js'
 import type {
+  AttachmentRepo,
   BudgetRepo,
   CategoryRepo,
   GoalRepo,
@@ -33,6 +35,7 @@ export type Repos = {
   reports: ReportRepo
   budgets: BudgetRepo
   goals: GoalRepo
+  attachments: AttachmentRepo
 }
 
 export type Notifier = {
@@ -64,6 +67,7 @@ export const defaultDeps: AppDeps = {
         reports: createReportRepo(db),
         budgets: createBudgetRepo(db),
         goals: createGoalRepo(db),
+        attachments: createAttachmentRepo(db),
       }
     }
     return cachedRepos

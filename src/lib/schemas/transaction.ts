@@ -57,4 +57,6 @@ export type Transaction = {
   paymentMethod: PaymentMethod
   occurredAt: string
   createdAt: string
+  /** Số ảnh chứng từ đính kèm */
+  attachmentCount: number
 }

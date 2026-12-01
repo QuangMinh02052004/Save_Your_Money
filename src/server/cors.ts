@@ -1,5 +1,5 @@
-/** Origin của Capacitor Android (androidScheme = "https") và dev Android. */
-const NATIVE_ORIGINS = ['https://localhost', 'http://localhost']
+/** Origin của Capacitor Android (androidScheme = "https"), iOS (capacitor://) và dev Android. */
+const NATIVE_ORIGINS = ['https://localhost', 'http://localhost', 'capacitor://localhost']
 const DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
 export function buildAllowedOrigins(appOrigin: string, isProd: boolean): string[] {

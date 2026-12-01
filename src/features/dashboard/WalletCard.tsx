@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2, Pencil, Wallet } from 'lucide-react'
+import { Loader2, Pencil, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/FormField'
@@ -151,21 +151,26 @@ function TodayLine({ report }: { report: Parameters<typeof balanceOnDay>[0] }) {
   const today = balanceOnDay(report, toDateInput(new Date()))
   const net = today.income - today.expense
   return (
-    <div className="bg-muted/60 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-sm">
-      <span className="font-medium">{vi.wallet.today}:</span>
-      <span className="text-muted-foreground">
-        {vi.wallet.startOfDay} <span className="text-foreground font-medium tabular-nums">{signed(today.start)}</span>{' '}
-        <span className="text-xs">({vi.wallet.carried})</span>
-      </span>
-      {net !== 0 && (
-        <>
-          <ArrowRight className="text-muted-foreground size-3.5" aria-hidden />
-          <span className={cn('font-medium tabular-nums', net > 0 ? 'text-income' : 'text-expense')}>
-            {net > 0 ? '+' : '−'}
-            {formatVND(Math.abs(net))}
-          </span>
-        </>
-      )}
+    <div className="grid grid-cols-2 gap-2 text-sm">
+      <div className="bg-muted/60 min-w-0 rounded-lg px-3 py-2">
+        <p className="text-muted-foreground truncate text-xs">
+          {vi.wallet.carriedShort}
+        </p>
+        <p className="truncate font-semibold tabular-nums">{signed(today.start)}</p>
+      </div>
+      <div className="bg-muted/60 min-w-0 rounded-lg px-3 py-2">
+        <p className="text-muted-foreground truncate text-xs">{vi.wallet.todayNet}</p>
+        <p
+          className={cn(
+            'truncate font-semibold tabular-nums',
+            net > 0 && 'text-income',
+            net < 0 && 'text-expense',
+          )}
+        >
+          {net > 0 ? '+' : net < 0 ? '−' : ''}
+          {formatVND(Math.abs(net))}
+        </p>
+      </div>
     </div>
   )
 }

@@ -5,7 +5,9 @@ import type { Settings } from '../src/lib/schemas/settings'
 import type { Transaction } from '../src/lib/schemas/transaction'
 import type { BudgetAlertState } from '../src/lib/schemas/budget'
 import type { Goal, GoalDeposit } from '../src/lib/schemas/goal'
+import type { AttachmentMeta } from '../src/lib/schemas/attachment'
 import type {
+  AttachmentRepo,
   BudgetRepo,
   CategoryRepo,
   GoalRepo,
@@ -103,8 +105,14 @@ export function fakeCategoryRepo(store: { categories: (Category & { userId: stri
   }
 }
 
-export function fakeTransactionRepo(store: { transactions: (Transaction & { userId: string })[] }): TransactionRepo {
-  const strip = ({ userId: _u, ...t }: Transaction & { userId: string }): Transaction => t
+export function fakeTransactionRepo(store: {
+  transactions: (Transaction & { userId: string })[]
+  attachments?: FakeAttachment[]
+}): TransactionRepo {
+  const strip = ({ userId: _u, ...t }: Transaction & { userId: string }): Transaction => ({
+    ...t,
+    attachmentCount: (store.attachments ?? []).filter((a) => a.transactionId === t.id).length,
+  })
   const mine = (userId: string) => store.transactions.filter((t) => t.userId === userId)
   return {
     list: async (userId, f, page) => {
@@ -121,7 +129,14 @@ export function fakeTransactionRepo(store: { transactions: (Transaction & { user
     },
     create: async (userId, data) => {
       const now = new Date().toISOString()
-      const t = { ...data, id: randomUUID(), userId, createdAt: now, occurredAt: new Date(data.occurredAt).toISOString() }
+      const t = {
+        ...data,
+        id: randomUUID(),
+        userId,
+        createdAt: now,
+        occurredAt: new Date(data.occurredAt).toISOString(),
+        attachmentCount: 0,
+      }
       store.transactions.push(t)
       return strip(t)
     },
@@ -134,6 +149,11 @@ export function fakeTransactionRepo(store: { transactions: (Transaction & { user
     remove: async (userId, id) => {
       const before = store.transactions.length
       store.transactions = store.transactions.filter((t) => !(t.userId === userId && t.id === id))
+      // ON DELETE CASCADE
+      if (store.attachments) {
+        const keep = store.attachments.filter((a) => a.transactionId !== id)
+        store.attachments.splice(0, store.attachments.length, ...keep)
+      }
       return store.transactions.length < before
     },
     exportAll: async (userId) => mine(userId).map(strip),
@@ -172,6 +192,32 @@ export function fakeSettingsRepo(): SettingsRepo {
       Object.assign(s, data)
       if ('fcmToken' in data) s.hasPushToken = Boolean(data.fcmToken)
       return pub(s)
+    },
+  }
+}
+
+export type FakeAttachment = AttachmentMeta & { userId: string; data: string }
+
+export function fakeAttachmentRepo(store: { attachments: FakeAttachment[] }): AttachmentRepo {
+  const strip = ({ userId: _u, data: _d, ...m }: FakeAttachment): AttachmentMeta => m
+  const mine = (userId: string) => store.attachments.filter((a) => a.userId === userId)
+  return {
+    listByTransaction: async (userId, txId) => mine(userId).filter((a) => a.transactionId === txId).map(strip),
+    countByTransaction: async (userId, txId) => mine(userId).filter((a) => a.transactionId === txId).length,
+    create: async (userId, transactionId, input) => {
+      const a = { ...input, id: randomUUID(), userId, transactionId, createdAt: new Date().toISOString() }
+      store.attachments.push(a)
+      return strip(a)
+    },
+    getData: async (userId, id) => {
+      const a = mine(userId).find((x) => x.id === id)
+      return a ? { mime: a.mime, data: a.data } : null
+    },
+    remove: async (userId, id) => {
+      const i = store.attachments.findIndex((a) => a.userId === userId && a.id === id)
+      if (i < 0) return false
+      store.attachments.splice(i, 1)
+      return true
     },
   }
 }
@@ -328,6 +374,7 @@ export function makeFakeStore() {
     transactions: [] as (Transaction & { userId: string })[],
     budgets: [] as FakeBudget[],
     goals: [] as FakeGoal[],
+    attachments: [] as FakeAttachment[],
   }
 }
 
@@ -342,6 +389,7 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     transactions: fakeTransactionRepo(store),
     settings: fakeSettingsRepo(),
     reports: fakeReportRepo(store),
+    attachments: fakeAttachmentRepo(store),
     budgets: fakeBudgetRepo(store),
     goals: fakeGoalRepo(store),
     ...extra,

@@ -76,6 +76,8 @@ export const vi = {
     today: 'Hôm nay',
     startOfDay: 'Đầu ngày',
     carried: 'dư từ hôm qua',
+    carriedShort: 'Dư từ hôm qua',
+    todayNet: 'Hôm nay thu − chi',
     endOfDay: 'Cuối ngày',
     left: (v: string) => `còn ${v}`,
     setupTitle: 'Bạn đang có bao nhiêu tiền?',

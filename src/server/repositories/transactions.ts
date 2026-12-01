@@ -15,6 +15,8 @@ const columns = {
   paymentMethod: transactions.paymentMethod,
   occurredAt: transactions.occurredAt,
   createdAt: transactions.createdAt,
+  // Viết tay tên bảng: drizzle bỏ tiền tố bảng trong select 1 bảng → "id" bị hiểu là attachments.id
+  attachmentCount: sql<number>`(select count(*)::int from "attachments" "a" where "a"."transaction_id" = "transactions"."id")`,
 }
 
 type Row = Omit<Transaction, 'occurredAt' | 'createdAt'> & { occurredAt: Date; createdAt: Date }
@@ -22,6 +24,7 @@ type Row = Omit<Transaction, 'occurredAt' | 'createdAt'> & { occurredAt: Date; c
 export const toTransaction = (r: Row): Transaction => ({
   ...r,
   amount: Number(r.amount),
+  attachmentCount: Number(r.attachmentCount),
   occurredAt: r.occurredAt.toISOString(),
   createdAt: r.createdAt.toISOString(),
 })

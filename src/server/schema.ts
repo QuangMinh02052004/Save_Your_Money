@@ -5,6 +5,7 @@ import {
   check,
   date,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -99,6 +100,27 @@ export const transactions = pgTable(
     index('transactions_user_category_idx').on(t.userId, t.categoryId),
     check('transactions_amount_positive', sql`${t.amount} > 0`),
   ],
+)
+
+/** Ảnh hoá đơn/chứng từ của giao dịch. Ảnh đã nén ở client (JPEG ≤ ~1600px), lưu base64. */
+export const attachments = pgTable(
+  'attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    transactionId: uuid('transaction_id')
+      .notNull()
+      .references(() => transactions.id, { onDelete: 'cascade' }),
+    mime: text('mime').notNull(),
+    data: text('data').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('attachments_transaction_idx').on(t.transactionId)],
 )
 
 export const budgets = pgTable(

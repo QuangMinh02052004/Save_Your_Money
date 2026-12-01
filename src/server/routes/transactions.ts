@@ -1,4 +1,10 @@
 import { Hono, type Context } from 'hono'
+import {
+  attachmentUploadSchema,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS_PER_TX,
+  sniffImageMime,
+} from '../../lib/schemas/attachment.js'
 import { uuidSchema } from '../../lib/schemas/common.js'
 import {
   transactionInputSchema,
@@ -57,6 +63,34 @@ export const transactionRoutes = new Hono<AppEnv>()
     if (!transaction) throw notFound()
     const alerts = await afterTransactionWrite(c, [current, transaction])
     return c.json({ transaction, alerts })
+  })
+  .get('/:id/attachments', async (c) => {
+    const id = parseParam(c, 'id', uuidSchema)
+    const repos = c.var.deps.repos()
+    if (!(await repos.transactions.findById(c.var.userId, id))) throw notFound()
+    return c.json({ items: await repos.attachments.listByTransaction(c.var.userId, id) })
+  })
+  .post('/:id/attachments', async (c) => {
+    const id = parseParam(c, 'id', uuidSchema)
+    const input = await parseJson(c, attachmentUploadSchema)
+    const repos = c.var.deps.repos()
+    if (!(await repos.transactions.findById(c.var.userId, id))) throw notFound()
+
+    const bytes = Buffer.from(input.data, 'base64')
+    const mime = sniffImageMime(bytes)
+    if (!mime) throw new ApiError(400, 'INVALID_IMAGE', 'Tệp không phải ảnh JPEG/PNG/WebP')
+    if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new ApiError(413, 'TOO_LARGE', 'Ảnh quá lớn (tối đa 1,5 MB)')
+    if ((await repos.attachments.countByTransaction(c.var.userId, id)) >= MAX_ATTACHMENTS_PER_TX) {
+      throw new ApiError(409, 'TOO_MANY', `Mỗi giao dịch tối đa ${MAX_ATTACHMENTS_PER_TX} ảnh`)
+    }
+    const attachment = await repos.attachments.create(c.var.userId, id, {
+      mime,
+      data: input.data,
+      byteSize: bytes.byteLength,
+      width: input.width,
+      height: input.height,
+    })
+    return c.json(attachment, 201)
   })
   .delete('/:id', async (c) => {
     const id = parseParam(c, 'id', uuidSchema)

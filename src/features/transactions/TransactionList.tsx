@@ -1,3 +1,4 @@
+import { Paperclip } from 'lucide-react'
 import { AmountText } from '@/components/common/AmountText'
 import { CategoryIcon } from '@/features/categories/icons'
 import { useCategoryMap } from '@/features/categories/api'
@@ -21,8 +22,14 @@ export function TransactionRow({ tx }: { tx: Transaction }) {
       <CategoryIcon icon={cat?.icon ?? 'circle-ellipsis'} color={cat?.color ?? '#64748b'} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{cat?.name ?? '—'}</p>
-        <p className="text-muted-foreground truncate text-sm">
-          {tx.note || PAYMENT_METHOD_LABELS[tx.paymentMethod]}
+        <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+          {tx.attachmentCount > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${tx.attachmentCount} ảnh`}>
+              <Paperclip className="size-3.5" />
+              {tx.attachmentCount > 1 && <span className="text-xs tabular-nums">{tx.attachmentCount}</span>}
+            </span>
+          )}
+          <span className="truncate">{tx.note || PAYMENT_METHOD_LABELS[tx.paymentMethod]}</span>
         </p>
       </div>
       <AmountText amount={tx.amount} type={tx.type} />

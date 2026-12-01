@@ -13,6 +13,7 @@ const tx = (id: string, occurredAt: string, type: 'income' | 'expense', amount: 
   categoryId: 'c',
   note: null,
   paymentMethod: 'cash',
+  attachmentCount: 0,
   createdAt: occurredAt,
 })
 

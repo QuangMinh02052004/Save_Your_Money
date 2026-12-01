@@ -1,0 +1,11 @@
+{
+  "name": "Sổ Tiết Kiệm",
+  "short_name": "Tiết Kiệm",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8faf9",
+  "theme_color": "#0f766e",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

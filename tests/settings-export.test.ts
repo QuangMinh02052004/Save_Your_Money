@@ -22,6 +22,7 @@ describe('csv', () => {
       [
         {
           id: '1',
+          attachmentCount: 0,
           amount: 45000,
           type: 'expense',
           categoryId: 'c1',

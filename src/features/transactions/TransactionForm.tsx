@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Settings2, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
@@ -10,9 +11,12 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { useAttachments } from '@/features/attachments/api'
+import { AttachmentField } from '@/features/attachments/AttachmentField'
 import { useCategories } from '@/features/categories/api'
 import { CategoryIcon } from '@/features/categories/icons'
 import { vi } from '@/lib/i18n/vi'
+import type { LocalImage } from '@/lib/image/process'
 import { dateInputToIso, toDateInput } from '@/lib/month'
 import { amountSchema, dateOnlySchema, txTypeSchema, type TxType } from '@/lib/schemas/common'
 import {
@@ -34,18 +38,31 @@ const formSchema = z.object({
 })
 type FormValues = z.infer<typeof formSchema>
 
+export type AttachmentChanges = { added: LocalImage[]; removed: string[] }
+
 type Props = {
   editing: Transaction | null
   defaultType: TxType
   submitting: boolean
   deleting?: boolean
-  onSubmit: (input: TransactionInput) => void
+  onSubmit: (input: TransactionInput, attachments: AttachmentChanges) => void
   onDelete?: () => void
 }
 
 export function TransactionForm({ editing, defaultType, submitting, deleting, onSubmit, onDelete }: Props) {
   const categories = useCategories()
   const originalDate = editing ? toDateInput(new Date(editing.occurredAt)) : null
+  const existingQuery = useAttachments(editing && editing.attachmentCount > 0 ? editing.id : null)
+  const [added, setAdded] = useState<LocalImage[]>([])
+  const [removed, setRemoved] = useState<string[]>([])
+  const existing = (existingQuery.data ?? []).filter((a) => !removed.includes(a.id))
+
+  // giải phóng ảnh xem trước khi đóng form
+  const addedRef = useRef(added)
+  useEffect(() => {
+    addedRef.current = added
+  }, [added])
+  useEffect(() => () => addedRef.current.forEach((img) => URL.revokeObjectURL(img.url)), [])
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -82,14 +99,17 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
     // Giữ nguyên giờ gốc khi sửa mà không đổi ngày
     const occurredAt =
       editing && v.date === originalDate ? editing.occurredAt : dateInputToIso(v.date)
-    onSubmit({
-      type: v.type,
-      amount: v.amount,
-      categoryId: v.categoryId,
-      paymentMethod: v.paymentMethod,
-      note: v.note.trim() || null,
-      occurredAt,
-    })
+    onSubmit(
+      {
+        type: v.type,
+        amount: v.amount,
+        categoryId: v.categoryId,
+        paymentMethod: v.paymentMethod,
+        note: v.note.trim() || null,
+        occurredAt,
+      },
+      { added, removed },
+    )
   })
 
   return (
@@ -217,6 +237,21 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
       <FormField label={vi.tx.note} error={errors.note?.message}>
         <Textarea rows={2} placeholder={vi.tx.notePlaceholder} maxLength={500} {...form.register('note')} />
       </FormField>
+
+      <AttachmentField
+        existing={existing}
+        loadingExisting={existingQuery.isLoading}
+        added={added}
+        onAdd={(imgs) => setAdded((a) => [...a, ...imgs])}
+        onRemoveAdded={(key) =>
+          setAdded((a) => {
+            const img = a.find((x) => x.key === key)
+            if (img) URL.revokeObjectURL(img.url)
+            return a.filter((x) => x.key !== key)
+          })
+        }
+        onRemoveExisting={(id) => setRemoved((r) => [...r, id])}
+      />
 
       <div className="flex gap-2 pt-1">
         {onDelete && (

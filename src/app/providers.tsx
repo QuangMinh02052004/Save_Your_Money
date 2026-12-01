@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
+import { revokeAttachmentUrlsOnRemoval } from '@/features/attachments/api'
 import { onLogout } from '@/features/auth/store'
 import { ApiClientError } from '@/lib/api-client'
 import { useTheme } from '@/lib/theme'
 
 function makeQueryClient() {
-  return new QueryClient({
+  const qc = new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -21,6 +22,8 @@ function makeQueryClient() {
       },
     },
   })
+  revokeAttachmentUrlsOnRemoval(qc)
+  return qc
 }
 
 export function Providers({ children }: { children: ReactNode }) {

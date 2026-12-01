@@ -4,6 +4,7 @@ import { ZodError } from 'zod'
 import { buildAllowedOrigins, resolveOrigin } from './cors.js'
 import { defaultDeps, type AppDeps, type AppEnv } from './deps.js'
 import { ApiError, type ApiErrorBody } from './errors.js'
+import { attachmentRoutes } from './routes/attachments.js'
 import { authRoutes } from './routes/auth.js'
 import { budgetRoutes } from './routes/budgets.js'
 import { categoryRoutes } from './routes/categories.js'
@@ -39,6 +40,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
   app.route('/auth', authRoutes)
   app.route('/categories', categoryRoutes)
   app.route('/transactions', transactionRoutes)
+  app.route('/attachments', attachmentRoutes)
   app.route('/reports', reportRoutes)
   app.route('/budgets', budgetRoutes)
   app.route('/goals', goalRoutes)

@@ -9,6 +9,7 @@ import type {
   GoalDeposit,
   GoalUpdateInput,
 } from '../../lib/schemas/goal.js'
+import type { AttachmentMeta, AttachmentMime } from '../../lib/schemas/attachment.js'
 import type { DayTotals } from '../../lib/schemas/balance.js'
 import type { CategoryTotal, Granularity, MonthTotals, TrendPoint } from '../../lib/schemas/report.js'
 import type { Settings, SettingsUpdate } from '../../lib/schemas/settings.js'
@@ -37,6 +38,18 @@ export interface TransactionRepo {
   update(userId: string, id: string, data: TransactionUpdate): Promise<Transaction | null>
   remove(userId: string, id: string): Promise<boolean>
   exportAll(userId: string): Promise<Transaction[]>
+}
+
+export interface AttachmentRepo {
+  listByTransaction(userId: string, transactionId: string): Promise<AttachmentMeta[]>
+  countByTransaction(userId: string, transactionId: string): Promise<number>
+  create(
+    userId: string,
+    transactionId: string,
+    input: { mime: AttachmentMime; data: string; byteSize: number; width: number; height: number },
+  ): Promise<AttachmentMeta>
+  getData(userId: string, id: string): Promise<{ mime: string; data: string } | null>
+  remove(userId: string, id: string): Promise<boolean>
 }
 
 export interface BudgetRepo {
