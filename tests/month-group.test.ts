@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { changeRatio } from '@/features/dashboard/SummaryCard'
-import { groupByDay } from '@/features/transactions/group'
+import { groupByDay, groupByWeek } from '@/features/transactions/group'
 import { computeSummary } from '@/lib/schemas/report'
-import { dateInputToIso, monthLabel, shiftMonth } from '@/lib/month'
+import { dateInputToIso, dateTimeInputToIso, monthLabel, shiftMonth, weekLabel } from '@/lib/month'
 import type { Transaction } from '@/lib/schemas/transaction'
 
 const tx = (id: string, occurredAt: string, type: 'income' | 'expense', amount: number): Transaction => ({
@@ -42,6 +42,28 @@ describe('groupByDay', () => {
     expect(groups).toHaveLength(2)
     expect(groups[0]).toMatchObject({ day: '2026-11-28', income: 200_000, expense: 50_000 })
     expect(groups[1]?.items).toHaveLength(1)
+  })
+})
+
+describe('groupByWeek', () => {
+  it('tuần bắt đầu thứ Hai, cộng thu/chi cả tuần', () => {
+    const weeks = groupByWeek([
+      tx('1', new Date(2026, 11, 2, 19).toISOString(), 'expense', 45_000), // thứ Tư
+      tx('2', new Date(2026, 10, 30, 8).toISOString(), 'income', 200_000), // thứ Hai
+      tx('3', new Date(2026, 10, 29, 9).toISOString(), 'expense', 10_000), // Chủ nhật tuần trước
+    ])
+    expect(weeks.map((w) => w.key)).toEqual(['2026-11-30', '2026-11-23'])
+    expect(weeks[0]).toMatchObject({ income: 200_000, expense: 45_000 })
+    expect(weeks[0]?.days).toHaveLength(2)
+  })
+  it('weekLabel: tuần này / tuần trước / khoảng ngày', () => {
+    const now = new Date(2026, 11, 2, 10)
+    expect(weekLabel(new Date(2026, 10, 30), now)).toEqual({ title: 'Tuần này', range: '30/11 – 06/12' })
+    expect(weekLabel(new Date(2026, 10, 23), now).title).toBe('Tuần trước')
+    expect(weekLabel(new Date(2026, 10, 16), now)).toEqual({ title: 'Tuần', range: '16/11 – 22/11' })
+  })
+  it('dateTimeInputToIso ghép ngày + giờ', () => {
+    expect(new Date(dateTimeInputToIso('2026-11-28', '07:45')).getTime()).toBe(new Date(2026, 10, 28, 7, 45).getTime())
   })
 })
 

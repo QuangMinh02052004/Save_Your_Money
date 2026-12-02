@@ -53,7 +53,7 @@ function RecentTransactions() {
           <ul className="divide-y">
             {data.map((tx) => (
               <li key={tx.id}>
-                <TransactionRow tx={tx} />
+                <TransactionRow tx={tx} when="datetime" />
               </li>
             ))}
           </ul>

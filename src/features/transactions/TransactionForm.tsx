@@ -17,7 +17,7 @@ import { useCategories } from '@/features/categories/api'
 import { CategoryIcon } from '@/features/categories/icons'
 import { vi } from '@/lib/i18n/vi'
 import type { LocalImage } from '@/lib/image/process'
-import { dateInputToIso, toDateInput } from '@/lib/month'
+import { dateTimeInputToIso, timeLabel, toDateInput } from '@/lib/month'
 import { isTouchDevice } from '@/lib/platform'
 import { walletOf, type Wallet } from '@/lib/schemas/balance'
 import { amountSchema, dateOnlySchema, txTypeSchema, type TxType } from '@/lib/schemas/common'
@@ -29,14 +29,21 @@ import {
 } from '@/lib/schemas/transaction'
 import { cn } from '@/lib/utils'
 
-const formSchema = z.object({
-  type: txTypeSchema,
-  amount: amountSchema,
-  categoryId: z.string().min(1, 'Vui lòng chọn danh mục'),
-  date: dateOnlySchema,
-  paymentMethod: paymentMethodSchema,
-  note: z.string().max(500, 'Ghi chú tối đa 500 ký tự'),
-})
+const formSchema = z
+  .object({
+    type: txTypeSchema,
+    amount: amountSchema,
+    categoryId: z.string().min(1, 'Vui lòng chọn danh mục'),
+    date: dateOnlySchema,
+    time: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ không hợp lệ'),
+    paymentMethod: paymentMethodSchema,
+    note: z.string().max(500, 'Ghi chú tối đa 500 ký tự'),
+  })
+  // cho phép lệch 1 phút (form mở từ phút trước)
+  .refine((v) => new Date(dateTimeInputToIso(v.date, v.time)).getTime() <= Date.now() + 60_000, {
+    message: vi.tx.futureTime,
+    path: ['time'],
+  })
 type FormValues = z.infer<typeof formSchema>
 
 const LAST_METHOD_KEY = 'stk-last-payment-method'
@@ -64,6 +71,7 @@ type Props = {
 export function TransactionForm({ editing, defaultType, submitting, deleting, onSubmit, onDelete }: Props) {
   const categories = useCategories()
   const originalDate = editing ? toDateInput(new Date(editing.occurredAt)) : null
+  const originalTime = editing ? timeLabel(new Date(editing.occurredAt)) : null
   const existingQuery = useAttachments(editing && editing.attachmentCount > 0 ? editing.id : null)
   const [added, setAdded] = useState<LocalImage[]>([])
   const [removed, setRemoved] = useState<string[]>([])
@@ -84,6 +92,7 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
           amount: editing.amount,
           categoryId: editing.categoryId,
           date: originalDate ?? toDateInput(new Date()),
+          time: originalTime ?? timeLabel(new Date()),
           paymentMethod: editing.paymentMethod,
           note: editing.note ?? '',
         }
@@ -93,6 +102,7 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
           amount: undefined as unknown as number,
           categoryId: '',
           date: toDateInput(new Date()),
+          time: timeLabel(new Date()),
           paymentMethod: lastPaymentMethod(),
           note: '',
         },
@@ -116,9 +126,11 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
   }
 
   const submit = form.handleSubmit((v) => {
-    // Giữ nguyên giờ gốc khi sửa mà không đổi ngày
+    // Giữ nguyên thời điểm gốc khi sửa mà không đổi ngày / giờ
     const occurredAt =
-      editing && v.date === originalDate ? editing.occurredAt : dateInputToIso(v.date)
+      editing && v.date === originalDate && v.time === originalTime
+        ? editing.occurredAt
+        : dateTimeInputToIso(v.date, v.time)
     if (!editing) {
       try {
         localStorage.setItem(LAST_METHOD_KEY, v.paymentMethod)
@@ -239,9 +251,14 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
         )}
       </fieldset>
 
-      <FormField label={vi.tx.date} error={errors.date?.message}>
-        <Input type="date" className="h-11" max={toDateInput(new Date())} {...form.register('date')} />
-      </FormField>
+      <div className="grid grid-cols-[1fr_7.5rem] items-start gap-3">
+        <FormField label={vi.tx.date} error={errors.date?.message}>
+          <Input type="date" className="h-11" max={toDateInput(new Date())} {...form.register('date')} />
+        </FormField>
+        <FormField label={vi.tx.time} error={errors.time?.message}>
+          <Input type="time" className="h-11" {...form.register('time')} />
+        </FormField>
+      </div>
 
       <FormField label={vi.tx.note} error={errors.note?.message}>
         <Textarea rows={2} placeholder={vi.tx.notePlaceholder} maxLength={500} {...form.register('note')} />
