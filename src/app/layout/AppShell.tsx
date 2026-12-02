@@ -1,4 +1,5 @@
-import { LogOut, Moon, PiggyBank, Plus, Sun } from 'lucide-react'
+import { LogOut, Moon, Plus, Sun } from 'lucide-react'
+import { Logo } from '@/components/common/Logo'
 import { AddTransactionFab } from '@/features/transactions/AddTransactionFab'
 import { useTransactionSheet } from '@/features/transactions/sheet-store'
 import { TransactionSheet } from '@/features/transactions/TransactionSheet'
@@ -73,7 +74,7 @@ export function AppShell() {
     <div className="flex min-h-dvh">
       <aside className="bg-card sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r md:flex">
         <div className="flex items-center gap-2 px-5 py-5">
-          <PiggyBank className="text-primary size-7" />
+          <Logo className="size-8" />
           <span className="text-lg font-semibold">{vi.app.name}</span>
         </div>
         <div className="px-3 pb-3">
@@ -112,7 +113,7 @@ export function AppShell() {
         <header className="bg-background/85 pt-safe sticky top-0 z-30 border-b backdrop-blur md:hidden">
           <div className="flex h-14 items-center justify-between px-4">
             <div className="flex items-center gap-2">
-              <PiggyBank className="text-primary size-6" />
+              <Logo className="size-7" />
               <span className="font-semibold">{vi.app.name}</span>
             </div>
             <div className="flex items-center gap-1">

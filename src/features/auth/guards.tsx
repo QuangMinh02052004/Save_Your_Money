@@ -1,11 +1,11 @@
-import { PiggyBank } from 'lucide-react'
+import { Logo } from '@/components/common/Logo'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './store'
 
 export function SplashScreen() {
   return (
     <div className="flex min-h-dvh items-center justify-center">
-      <PiggyBank className="text-primary size-12 animate-pulse" aria-label="Đang tải" />
+      <Logo className="size-16 animate-pulse" title="Đang tải" />
     </div>
   )
 }
