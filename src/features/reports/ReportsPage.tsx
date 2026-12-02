@@ -21,7 +21,7 @@ function StatTile({ label, value, hint, tone }: { label: string; value: string; 
       <CardContent className="space-y-1">
         <p className="text-muted-foreground text-xs">{label}</p>
         <p className={cn('truncate text-lg font-semibold tabular-nums', tone === 'income' && 'text-income')}>{value}</p>
-        {hint && <p className="text-muted-foreground truncate text-xs">{hint}</p>}
+        {hint && <p className="text-muted-foreground line-clamp-2 text-xs">{hint}</p>}
       </CardContent>
     </Card>
   )

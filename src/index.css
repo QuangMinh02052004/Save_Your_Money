@@ -109,6 +109,10 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* bỏ độ trễ / zoom khi chạm 2 lần trên iPhone */
+    touch-action: manipulation;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -123,4 +127,28 @@
 }
 @utility pt-safe {
   padding-top: var(--safe-area-inset-top, env(safe-area-inset-top));
+}
+
+/*
+ * iPhone "Thêm vào MH chính": thanh trạng thái trong suốt, chữ luôn trắng (black-translucent).
+ * Phủ một dải màu dưới giờ/pin/Dynamic Island để chữ trắng đọc được: nền teal ở giao diện sáng,
+ * nền tối của app ở giao diện tối (liền với header).
+ */
+html.ios-standalone body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: #0f766e;
+  /* trên header/bottom tab/sheet, dưới màn quét & xem ảnh toàn màn hình (z-70) */
+  z-index: 60;
+  pointer-events: none;
+}
+html.ios-standalone.dark body::before {
+  background: var(--background);
+}
+
+/* chừa chỗ cho bottom tab + nút + nổi + thanh home của iPhone */
+@utility pb-nav {
+  padding-bottom: calc(7.5rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
 }

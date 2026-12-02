@@ -7,11 +7,13 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#0f766e" />
-    <!-- iPhone: "Thêm vào MH chính" → mở toàn màn hình như app -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7fbf9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101b1d" />
+    <!-- iPhone: "Thêm vào MH chính" → mở toàn màn hình như app.
+         black-translucent: app vẽ tràn lên vùng thanh trạng thái / Dynamic Island (chữ giờ, pin màu trắng) -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Tiết Kiệm" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Sổ Tiết Kiệm</title>
@@ -22,6 +24,8 @@
         var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.classList.toggle('dark', dark)
       } catch (e) {}
+      // Mở từ màn hình chính iPhone → nền riêng cho vùng thanh trạng thái (xem index.css)
+      if (navigator.standalone) document.documentElement.classList.add('ios-standalone')
     </script>
   </head>
   <body>

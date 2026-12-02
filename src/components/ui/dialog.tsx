@@ -5,6 +5,20 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 import { withRef } from "@/lib/with-ref"
+import { isTouchDevice } from "@/lib/platform"
+
+/**
+ * Trên màn hình cảm ứng: khi mở, focus vào khung thay vì ô nhập đầu tiên
+ * → bàn phím không tự bật lên, chỉ hiện khi người dùng chạm vào ô.
+ */
+function noKeyboardOnOpen(handler?: (e: Event) => void) {
+  return (e: Event) => {
+    handler?.(e)
+    if (e.defaultPrevented || !isTouchDevice()) return
+    e.preventDefault()
+    ;(e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+  }
+}
 
 function DialogImpl({
   ...props
@@ -50,6 +64,7 @@ function DialogContentImpl({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -59,6 +74,7 @@ function DialogContentImpl({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onOpenAutoFocus={noKeyboardOnOpen(onOpenAutoFocus)}
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className

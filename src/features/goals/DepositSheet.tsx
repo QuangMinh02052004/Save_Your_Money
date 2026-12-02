@@ -10,6 +10,7 @@ import { formatVND } from '@/lib/format'
 import { vi } from '@/lib/i18n/vi'
 import { amountSchema } from '@/lib/schemas/common'
 import { forecastGoal, type Goal } from '@/lib/schemas/goal'
+import { isTouchDevice } from '@/lib/platform'
 import { useAddDeposit } from './api'
 
 function DepositForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
@@ -37,7 +38,7 @@ function DepositForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-4 pb-4">
       <FormField label={vi.goals.depositAmount} error={error ?? undefined} hint={vi.goals.remaining(formatVND(remaining))}>
-        {(p) => <MoneyInput {...p} value={amount} onChange={setAmount} placeholder="0" autoFocus className="h-12 text-xl font-semibold" />}
+        {(p) => <MoneyInput {...p} value={amount} onChange={setAmount} placeholder="0" autoFocus={!isTouchDevice()} className="h-12 text-xl font-semibold" />}
       </FormField>
       <div className="flex flex-wrap gap-2">
         {quick.map((v) => (

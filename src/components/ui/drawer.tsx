@@ -4,6 +4,20 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Drawer as DrawerPrimitive } from "vaul"
 import { withRef } from "@/lib/with-ref"
+import { isTouchDevice } from "@/lib/platform"
+
+/**
+ * Trên màn hình cảm ứng: khi mở, focus vào khung thay vì ô nhập đầu tiên
+ * → bàn phím không tự bật lên, chỉ hiện khi người dùng chạm vào ô.
+ */
+function noKeyboardOnOpen(handler?: (e: Event) => void) {
+  return (e: Event) => {
+    handler?.(e)
+    if (e.defaultPrevented || !isTouchDevice()) return
+    e.preventDefault()
+    ;(e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+  }
+}
 
 function DrawerImpl({
   ...props
@@ -48,6 +62,7 @@ function DrawerOverlayImpl({
 function DrawerContentImpl({
   className,
   children,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
   return (
@@ -55,8 +70,9 @@ function DrawerContentImpl({
       <DrawerOverlay />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
+        onOpenAutoFocus={noKeyboardOnOpen(onOpenAutoFocus)}
         className={cn(
-          "group/drawer-content fixed z-50 flex h-auto flex-col bg-background",
+          "group/drawer-content fixed z-50 flex h-auto flex-col bg-background outline-none",
           "data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=top]:rounded-b-lg data-[vaul-drawer-direction=top]:border-b",
           "data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[80vh] data-[vaul-drawer-direction=bottom]:rounded-t-lg data-[vaul-drawer-direction=bottom]:border-t",
           "data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=right]:border-l data-[vaul-drawer-direction=right]:sm:max-w-sm",

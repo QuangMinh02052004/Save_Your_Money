@@ -41,7 +41,14 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster theme={theme} position="top-center" richColors closeButton />
+      <Toaster
+        theme={theme}
+        position="top-center"
+        richColors
+        closeButton
+        // iPhone mở từ màn hình chính: đẩy thông báo xuống dưới Dynamic Island
+        mobileOffset={{ top: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + 12px)' }}
+      />
     </QueryClientProvider>
   )
 }
