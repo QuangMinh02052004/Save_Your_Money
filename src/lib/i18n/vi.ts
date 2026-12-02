@@ -97,7 +97,8 @@ export const vi = {
     pocketLong: 'Tiền mặt trong túi',
     bankLong: 'Trong tài khoản (ngân hàng, thẻ, ví điện tử)',
     /** gợi ý dưới ô "Thanh toán" của form giao dịch */
-    into: { cash: 'tiền trong bóp', pocket: 'tiền trong túi', bank: 'tài khoản' },
+    payFrom: 'Trả từ',
+    receiveInto: 'Nhận vào',
     total: 'Tổng cộng',
     split: 'Tách tiền trong bóp / túi / tài khoản',
     transfer: 'Chuyển',

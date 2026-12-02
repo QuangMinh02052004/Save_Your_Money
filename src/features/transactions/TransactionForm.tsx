@@ -6,9 +6,9 @@ import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { FormField } from '@/components/common/FormField'
 import { MoneyInput } from '@/components/common/MoneyInput'
+import { WalletPicker } from '@/components/common/WalletPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useAttachments } from '@/features/attachments/api'
@@ -19,11 +19,9 @@ import { vi } from '@/lib/i18n/vi'
 import type { LocalImage } from '@/lib/image/process'
 import { dateInputToIso, toDateInput } from '@/lib/month'
 import { isTouchDevice } from '@/lib/platform'
-import { walletOf } from '@/lib/schemas/balance'
+import { walletOf, type Wallet } from '@/lib/schemas/balance'
 import { amountSchema, dateOnlySchema, txTypeSchema, type TxType } from '@/lib/schemas/common'
 import {
-  PAYMENT_METHOD_LABELS,
-  PAYMENT_METHODS,
   paymentMethodSchema,
   type PaymentMethod,
   type Transaction,
@@ -104,6 +102,13 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
   const method = useWatch({ control: form.control, name: 'paymentMethod' })
   const options = (categories.data ?? []).filter((c) => c.type === type)
 
+  /** Đổi nguồn tiền; giữ chi tiết cũ (thẻ, ví điện tử…) nếu giao dịch đang sửa vốn trả qua tài khoản. */
+  const pickWallet = (w: Wallet) => {
+    if (w === walletOf(method)) return
+    const keepBank = editing && walletOf(editing.paymentMethod) === 'bank' ? editing.paymentMethod : 'bank_transfer'
+    form.setValue('paymentMethod', w === 'cash' ? 'cash' : w === 'pocket' ? 'pocket' : keepBank)
+  }
+
   const switchType = (next: TxType) => {
     if (next === type) return
     form.setValue('type', next)
@@ -179,6 +184,12 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
         )}
       </FormField>
 
+      <WalletPicker
+        label={type === 'expense' ? vi.wallet.payFrom : vi.wallet.receiveInto}
+        value={walletOf(method)}
+        onChange={pickWallet}
+      />
+
       <fieldset className="grid gap-2">
         <div className="flex items-center justify-between">
           <legend className="text-sm font-medium">{vi.tx.category}</legend>
@@ -228,36 +239,9 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
         )}
       </fieldset>
 
-      <div className="grid grid-cols-2 items-start gap-3">
-        <FormField label={vi.tx.date} error={errors.date?.message}>
-          <Input type="date" className="h-11" max={toDateInput(new Date())} {...form.register('date')} />
-        </FormField>
-        <FormField
-          label={vi.tx.paymentMethod}
-          hint={`${type === 'expense' ? 'Trừ vào' : 'Cộng vào'} ${vi.wallet.into[walletOf(method)]}`}
-        >
-          {(controlProps) => (
-          <Controller
-            control={form.control}
-            name="paymentMethod"
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger {...controlProps} className="h-11 w-full data-[size=default]:h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_METHODS.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {PAYMENT_METHOD_LABELS[m]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-          )}
-        </FormField>
-      </div>
+      <FormField label={vi.tx.date} error={errors.date?.message}>
+        <Input type="date" className="h-11" max={toDateInput(new Date())} {...form.register('date')} />
+      </FormField>
 
       <FormField label={vi.tx.note} error={errors.note?.message}>
         <Textarea rows={2} placeholder={vi.tx.notePlaceholder} maxLength={500} {...form.register('note')} />

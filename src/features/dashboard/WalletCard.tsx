@@ -1,9 +1,10 @@
-import { ArrowLeftRight, ArrowRight, Coins, HandCoins, Landmark, Loader2, Pencil, Wallet, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Coins, Loader2, Pencil, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/FormField'
 import { MoneyInput } from '@/components/common/MoneyInput'
 import { ResponsiveSheet } from '@/components/common/ResponsiveSheet'
+import { WalletPicker } from '@/components/common/WalletPicker'
 import { ErrorState } from '@/components/common/states'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -14,15 +15,10 @@ import { vi } from '@/lib/i18n/vi'
 import { currentMonth, toDateInput } from '@/lib/month'
 import { balanceOnDay, WALLETS, type BalanceReport, type Wallet as WalletKey, type WalletAmounts } from '@/lib/schemas/balance'
 import { cn } from '@/lib/utils'
+import { WALLET_META } from '@/lib/wallet-meta'
 
 const signed = (v: number) => `${v < 0 ? '−' : ''}${formatVND(Math.abs(v))}`
 const errorText = (err: unknown) => (err instanceof Error ? err.message : vi.common.errorGeneric)
-
-const WALLET_META: Record<WalletKey, { icon: LucideIcon; label: string; long: string }> = {
-  cash: { icon: Wallet, label: vi.wallet.cash, long: vi.wallet.cashLong },
-  pocket: { icon: HandCoins, label: vi.wallet.pocket, long: vi.wallet.pocketLong },
-  bank: { icon: Landmark, label: vi.wallet.bank, long: vi.wallet.bankLong },
-}
 
 /** Danh sách bóp / túi / tài khoản; `before` (nếu có) hiện số cũ gạch ngang cạnh số mới. */
 function WalletList({ amounts, before }: { amounts: WalletAmounts; before?: WalletAmounts }) {
@@ -119,47 +115,6 @@ function BalanceSheet({
         </Button>
       </form>
     </ResponsiveSheet>
-  )
-}
-
-/** Chọn 1 nguồn tiền (3 nút). */
-function WalletPicker({
-  label,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string
-  value: WalletKey
-  disabled?: WalletKey
-  onChange: (w: WalletKey) => void
-}) {
-  return (
-    <div className="grid gap-1.5">
-      <p className="text-sm font-medium">{label}</p>
-      <div role="radiogroup" aria-label={label} className="bg-muted grid grid-cols-3 gap-1 rounded-lg p-1">
-        {WALLETS.map((w) => {
-          const { icon: Icon, label: name } = WALLET_META[w]
-          return (
-            <button
-              key={w}
-              type="button"
-              role="radio"
-              aria-checked={value === w}
-              disabled={disabled === w}
-              onClick={() => onChange(w)}
-              className={cn(
-                'flex items-center justify-center gap-1.5 rounded-md py-2 text-sm font-medium transition-colors disabled:opacity-40',
-                value === w ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground',
-              )}
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="truncate">{name}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
