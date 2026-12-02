@@ -18,11 +18,14 @@ import { CategoryIcon } from '@/features/categories/icons'
 import { vi } from '@/lib/i18n/vi'
 import type { LocalImage } from '@/lib/image/process'
 import { dateInputToIso, toDateInput } from '@/lib/month'
+import { isTouchDevice } from '@/lib/platform'
+import { walletOf } from '@/lib/schemas/balance'
 import { amountSchema, dateOnlySchema, txTypeSchema, type TxType } from '@/lib/schemas/common'
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
   paymentMethodSchema,
+  type PaymentMethod,
   type Transaction,
   type TransactionInput,
 } from '@/lib/schemas/transaction'
@@ -37,6 +40,17 @@ const formSchema = z.object({
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự'),
 })
 type FormValues = z.infer<typeof formSchema>
+
+const LAST_METHOD_KEY = 'stk-last-payment-method'
+/** Giao dịch mới dùng lại phương thức lần trước (người hay chuyển khoản không phải chọn lại mỗi lần). */
+function lastPaymentMethod(): PaymentMethod {
+  try {
+    const v = paymentMethodSchema.safeParse(localStorage.getItem(LAST_METHOD_KEY))
+    return v.success ? v.data : 'cash'
+  } catch {
+    return 'cash'
+  }
+}
 
 export type AttachmentChanges = { added: LocalImage[]; removed: string[] }
 
@@ -81,12 +95,13 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
           amount: undefined as unknown as number,
           categoryId: '',
           date: toDateInput(new Date()),
-          paymentMethod: 'cash',
+          paymentMethod: lastPaymentMethod(),
           note: '',
         },
   })
   const { errors } = form.formState
   const type = useWatch({ control: form.control, name: 'type' })
+  const method = useWatch({ control: form.control, name: 'paymentMethod' })
   const options = (categories.data ?? []).filter((c) => c.type === type)
 
   const switchType = (next: TxType) => {
@@ -99,6 +114,13 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
     // Giữ nguyên giờ gốc khi sửa mà không đổi ngày
     const occurredAt =
       editing && v.date === originalDate ? editing.occurredAt : dateInputToIso(v.date)
+    if (!editing) {
+      try {
+        localStorage.setItem(LAST_METHOD_KEY, v.paymentMethod)
+      } catch {
+        /* bỏ qua: chế độ riêng tư */
+      }
+    }
     onSubmit(
       {
         type: v.type,
@@ -149,7 +171,7 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
               onChange={(v) => field.onChange(v ?? undefined)}
               onBlur={field.onBlur}
               placeholder="0"
-              autoFocus={!editing}
+              autoFocus={!editing && !isTouchDevice()}
               className={cn('h-14 text-2xl font-semibold', type === 'income' ? 'text-income' : 'text-expense')}
             />
           )}
@@ -206,11 +228,14 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
         )}
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-start gap-3">
         <FormField label={vi.tx.date} error={errors.date?.message}>
           <Input type="date" className="h-11" max={toDateInput(new Date())} {...form.register('date')} />
         </FormField>
-        <FormField label={vi.tx.paymentMethod}>
+        <FormField
+          label={vi.tx.paymentMethod}
+          hint={`${type === 'expense' ? 'Trừ vào' : 'Cộng vào'} ${walletOf(method) === 'cash' ? 'tiền trong bóp' : 'tài khoản'}`}
+        >
           {(controlProps) => (
           <Controller
             control={form.control}

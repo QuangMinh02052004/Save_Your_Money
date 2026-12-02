@@ -200,5 +200,7 @@ export const settings = pgTable('settings', {
   fcmToken: text('fcm_token'),
   /** Số tiền có lúc bắt đầu dùng app. NULL = chưa nhập. Số tiền hiện có = ban đầu + thu − chi. */
   openingBalance: money('opening_balance'),
+  /** Tiền trong bóp (tiền mặt) lúc bắt đầu. NULL = chưa tách ví. Tài khoản = tổng − tiền mặt. */
+  openingCash: money('opening_cash'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

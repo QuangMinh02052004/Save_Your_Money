@@ -8,7 +8,9 @@ describe('buildBalanceReport', () => {
   it('tiền cuối ngày hôm trước thành tiền đầu ngày hôm sau', () => {
     const r = buildBalanceReport({
       openingBalance: 1_000_000,
+      openingCash: null,
       netAll: -150_000,
+      netCash: 0,
       netBeforeMonth: -100_000,
       days: [
         { day: '2026-12-03', income: 0, expense: 30_000 },
@@ -24,14 +26,16 @@ describe('buildBalanceReport', () => {
   })
 
   it('chưa nhập số tiền ban đầu → tính như 0, giữ openingBalance = null', () => {
-    const r = buildBalanceReport({ openingBalance: null, netAll: 200, netBeforeMonth: 0, days: [] })
-    expect(r).toEqual({ openingBalance: null, current: 200, monthStart: 0, days: [] })
+    const r = buildBalanceReport({ openingBalance: null, openingCash: 500, netAll: 200, netCash: 50, netBeforeMonth: 0, days: [] })
+    expect(r).toEqual({ openingBalance: null, current: 200, wallets: null, monthStart: 0, days: [] })
   })
 
   it('balanceOnDay: ngày không có giao dịch mang số dư của ngày gần nhất trước đó', () => {
     const r: BalanceReport = buildBalanceReport({
       openingBalance: 500,
+      openingCash: null,
       netAll: 300,
+      netCash: 0,
       netBeforeMonth: 100,
       days: [
         { day: '2026-12-02', income: 300, expense: 0 },
@@ -42,6 +46,12 @@ describe('buildBalanceReport', () => {
     expect(balanceOnDay(r, '2026-12-02')).toMatchObject({ start: 600, end: 900 })
     expect(balanceOnDay(r, '2026-12-04')).toMatchObject({ start: 900, end: 900 })
     expect(balanceOnDay(r, '2026-12-31')).toMatchObject({ start: 800, end: 800 })
+  })
+
+  it('tách ví: tiền trong bóp = ban đầu + thu/chi tiền mặt, tài khoản = phần còn lại', () => {
+    const r = buildBalanceReport({ openingBalance: 1_000, openingCash: 300, netAll: -200, netCash: -50, netBeforeMonth: 0, days: [] })
+    expect(r.current).toBe(800)
+    expect(r.wallets).toEqual({ cash: 250, bank: 550 })
   })
 
   it('openingFromCurrent', () => {
@@ -96,6 +106,43 @@ describe('balance routes', () => {
       ['2026-12-01', 2_100_000, 2_060_000],
       ['2026-12-02', 2_060_000, 2_000_000],
     ])
+  })
+
+  it('tách ví theo phương thức thanh toán; rút / nạp giữ nguyên tổng', async () => {
+    const userId = store.users[0]!.id
+    const food = store.categories.find((c) => c.userId === userId && c.type === 'expense')!
+    const add = (amount: number, paymentMethod: string) =>
+      call('POST', '/transactions', { amount, categoryId: food.id, type: 'expense', paymentMethod, occurredAt: '2026-12-01T09:00:00+07:00' })
+    await add(30_000, 'cash')
+    await add(100_000, 'card')
+
+    // chưa nhập ví → không rút được
+    expect((await call('POST', '/settings/balance/transfer', { direction: 'withdraw', amount: 1 })).status).toBe(409)
+
+    expect((await call('PUT', '/settings/balance', { cash: 200_000, bank: 1_000_000 })).status).toBe(200)
+    const balance = async () => ((await (await call('GET', '/reports/balance?month=2026-12')).json()) as BalanceReport)
+    expect((await balance()).wallets).toEqual({ cash: 200_000, bank: 1_000_000 })
+
+    // tiêu thêm 50k tiền mặt, 20k chuyển khoản
+    await add(50_000, 'cash')
+    await add(20_000, 'bank_transfer')
+    let b = await balance()
+    expect(b.wallets).toEqual({ cash: 150_000, bank: 980_000 })
+    expect(b.current).toBe(1_130_000)
+
+    // rút 500k ra bóp
+    expect((await call('POST', '/settings/balance/transfer', { direction: 'withdraw', amount: 500_000 })).status).toBe(200)
+    b = await balance()
+    expect(b.wallets).toEqual({ cash: 650_000, bank: 480_000 })
+    expect(b.current).toBe(1_130_000)
+
+    // nạp lại quá số tiền trong bóp → báo lỗi, không đổi gì
+    const tooMuch = await call('POST', '/settings/balance/transfer', { direction: 'deposit', amount: 700_000 })
+    expect(tooMuch.status).toBe(400)
+    expect((await balance()).wallets).toEqual({ cash: 650_000, bank: 480_000 })
+
+    expect((await call('POST', '/settings/balance/transfer', { direction: 'deposit', amount: 150_000 })).status).toBe(200)
+    expect((await balance()).wallets).toEqual({ cash: 500_000, bank: 630_000 })
   })
 
   it('validate số tiền', async () => {

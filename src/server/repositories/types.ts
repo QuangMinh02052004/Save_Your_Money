@@ -78,16 +78,26 @@ export interface ReportRepo {
   totals(userId: string, month: string, tz: string): Promise<MonthTotals & { count: number }>
   byCategory(userId: string, month: string, tz: string, type: TxType): Promise<CategoryTotal[]>
   trend(userId: string, month: string, tz: string, granularity: Granularity): Promise<TrendPoint[]>
-  /** Thu − chi toàn thời gian, thu − chi trước tháng, và tổng thu/chi từng ngày trong tháng (theo múi giờ user). */
-  balanceTotals(userId: string, month: string, tz: string): Promise<{ netAll: number; netBeforeMonth: number; days: DayTotals[] }>
+  /**
+   * Thu − chi toàn thời gian (tổng và riêng tiền mặt), thu − chi trước tháng,
+   * và tổng thu/chi từng ngày trong tháng (theo múi giờ user).
+   */
+  balanceTotals(
+    userId: string,
+    month: string,
+    tz: string,
+  ): Promise<{ netAll: number; netCash: number; netBeforeMonth: number; days: DayTotals[] }>
 }
+
+export type Openings = { balance: number | null; cash: number | null }
 
 export interface SettingsRepo {
   get(userId: string): Promise<Settings>
   getTimezone(userId: string): Promise<string>
   getPushTarget(userId: string): Promise<{ fcmToken: string | null }>
-  getOpeningBalance(userId: string): Promise<number | null>
-  setOpeningBalance(userId: string, value: number | null): Promise<Settings>
+  /** balance = tổng ban đầu, cash = tiền trong bóp ban đầu (null = chưa nhập) */
+  getOpenings(userId: string): Promise<Openings>
+  setOpenings(userId: string, value: Partial<Openings>): Promise<Settings>
   update(userId: string, data: SettingsUpdate): Promise<Settings>
 }
 

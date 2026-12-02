@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api-client'
-import type { BalanceReport } from '@/lib/schemas/balance'
+import type { BalanceReport, WalletTransferInput } from '@/lib/schemas/balance'
 import type { Settings } from '@/lib/schemas/settings'
 import type { CategoryTotal, Granularity, MonthSummary, TrendPoint } from '@/lib/schemas/report'
 import type { TxType } from '@/lib/schemas/common'
@@ -21,15 +21,24 @@ export function useBalance(month: string) {
   })
 }
 
-/** "Tôi đang có X" */
+/** "Tôi đang có X trong bóp, Y trong tài khoản" */
 export function useSetBalance() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (current: number) => api.put<Settings>('/settings/balance', { current }),
+    mutationFn: (input: { cash: number; bank: number }) => api.put<Settings>('/settings/balance', input),
     onSuccess: (s) => {
       qc.setQueryData(['settings'], s)
       return qc.invalidateQueries({ queryKey: ['reports', 'balance'] })
     },
+  })
+}
+
+/** Rút tiền từ tài khoản ra bóp / nạp tiền trong bóp vào tài khoản */
+export function useWalletTransfer() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: WalletTransferInput) => api.post<Settings>('/settings/balance/transfer', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reports', 'balance'] }),
   })
 }
 

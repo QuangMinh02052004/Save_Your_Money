@@ -1,6 +1,6 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import { z } from 'zod'
-import { openingFromCurrent, setBalanceSchema } from '../../lib/schemas/balance.js'
+import { setBalanceSchema, walletTransferSchema } from '../../lib/schemas/balance.js'
 import { monthInTimeZone } from '../../lib/schemas/budget.js'
 import { settingsUpdateSchema } from '../../lib/schemas/settings.js'
 import type { AppEnv } from '../deps.js'
@@ -8,6 +8,12 @@ import { ApiError } from '../errors.js'
 import { requireAuth } from '../middleware/auth.js'
 import { buildTransactionsCsv } from '../services/csv.js'
 import { parseJson } from '../validate.js'
+
+async function netTotals(c: Context<AppEnv>) {
+  const repos = c.var.deps.repos()
+  const tz = await repos.settings.getTimezone(c.var.userId)
+  return repos.reports.balanceTotals(c.var.userId, monthInTimeZone(new Date(), tz), tz)
+}
 
 export const DELETE_CONFIRM_PHRASE = 'XOÁ DỮ LIỆU'
 
@@ -18,13 +24,36 @@ export const settingsRoutes = new Hono<AppEnv>()
     const input = await parseJson(c, settingsUpdateSchema)
     return c.json(await c.var.deps.repos().settings.update(c.var.userId, input))
   })
-  /** "Tôi đang có X" → lưu số dư ban đầu tương ứng. */
+  /** "Tôi đang có X trong bóp, Y trong tài khoản" → lưu số dư ban đầu tương ứng. */
   .put('/balance', async (c) => {
-    const { current } = await parseJson(c, setBalanceSchema)
+    const input = await parseJson(c, setBalanceSchema)
     const repos = c.var.deps.repos()
-    const tz = await repos.settings.getTimezone(c.var.userId)
-    const { netAll } = await repos.reports.balanceTotals(c.var.userId, monthInTimeZone(new Date(), tz), tz)
-    return c.json(await repos.settings.setOpeningBalance(c.var.userId, openingFromCurrent(current, netAll)))
+    const { netAll, netCash } = await netTotals(c)
+    if ('current' in input) return c.json(await repos.settings.setOpenings(c.var.userId, { balance: input.current - netAll }))
+    return c.json(
+      await repos.settings.setOpenings(c.var.userId, {
+        balance: input.cash + input.bank - netAll,
+        cash: input.cash - netCash,
+      }),
+    )
+  })
+  /** Rút tiền từ tài khoản ra bóp / nạp tiền trong bóp vào tài khoản. Tổng không đổi. */
+  .post('/balance/transfer', async (c) => {
+    const { direction, amount } = await parseJson(c, walletTransferSchema)
+    const repos = c.var.deps.repos()
+    const [openings, { netAll, netCash }] = await Promise.all([repos.settings.getOpenings(c.var.userId), netTotals(c)])
+    if (openings.balance === null || openings.cash === null) {
+      throw new ApiError(409, 'WALLET_NOT_SET', 'Hãy nhập tiền trong bóp và trong tài khoản trước')
+    }
+    const cash = openings.cash + netCash
+    const bank = openings.balance + netAll - cash
+    const available = direction === 'withdraw' ? bank : cash
+    if (amount > available) {
+      const where = direction === 'withdraw' ? 'Tài khoản' : 'Trong bóp'
+      throw new ApiError(400, 'INSUFFICIENT_FUNDS', `${where} chỉ còn ${Math.max(available, 0).toLocaleString('vi-VN')} ₫`)
+    }
+    const cashDelta = direction === 'withdraw' ? amount : -amount
+    return c.json(await repos.settings.setOpenings(c.var.userId, { cash: openings.cash + cashDelta }))
   })
   /** Gửi thông báo thử tới thiết bị đã đăng ký FCM */
   .post('/push-test', async (c) => {

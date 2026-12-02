@@ -35,11 +35,11 @@ export const reportRoutes = new Hono<AppEnv>()
     const { month } = parseQuery(c, monthQuerySchema)
     const repos = c.var.deps.repos()
     const tz = await repos.settings.getTimezone(c.var.userId)
-    const [openingBalance, totals] = await Promise.all([
-      repos.settings.getOpeningBalance(c.var.userId),
+    const [openings, totals] = await Promise.all([
+      repos.settings.getOpenings(c.var.userId),
       repos.reports.balanceTotals(c.var.userId, month, tz),
     ])
-    return c.json(buildBalanceReport({ openingBalance, ...totals }))
+    return c.json(buildBalanceReport({ openingBalance: openings.balance, openingCash: openings.cash, ...totals }))
   })
   .get('/trend', async (c) => {
     const { month, granularity } = parseQuery(c, trendQuerySchema)

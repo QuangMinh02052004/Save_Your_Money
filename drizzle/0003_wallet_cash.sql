@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "opening_cash" numeric(15, 0);

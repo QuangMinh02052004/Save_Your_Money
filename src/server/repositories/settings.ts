@@ -40,16 +40,21 @@ export function createSettingsRepo(db: Db): SettingsRepo {
       return (await getRow(userId)).timezone
     },
 
-    async getOpeningBalance(userId) {
+    async getOpenings(userId) {
       const row = await getRow(userId)
-      return row.openingBalance === null ? null : Number(row.openingBalance)
+      const num = (v: number | null) => (v === null ? null : Number(v))
+      return { balance: num(row.openingBalance), cash: num(row.openingCash) }
     },
 
-    async setOpeningBalance(userId, value) {
+    async setOpenings(userId, value) {
       await getRow(userId)
       const [row] = await db
         .update(settings)
-        .set({ openingBalance: value, updatedAt: sql`now()` })
+        .set({
+          ...('balance' in value && { openingBalance: value.balance }),
+          ...('cash' in value && { openingCash: value.cash }),
+          updatedAt: sql`now()`,
+        })
         .where(eq(settings.userId, userId))
         .returning()
       return toSettings(row!)

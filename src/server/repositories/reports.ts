@@ -40,10 +40,12 @@ export function createReportRepo(db: Db): ReportRepo {
     async balanceTotals(userId, month, tz) {
       const signed = sql`case when ${transactions.type} = 'income' then ${transactions.amount} else -${transactions.amount} end`
       const monthStart = sql`(${`${month}-01`}::timestamp at time zone ${tz})`
+      // khớp walletOf(): chỉ 'cash' là tiền trong bóp
       const [[net], days] = await Promise.all([
         db
           .select({
             all: sql<string>`coalesce(sum(${signed}), 0)`,
+            cash: sql<string>`coalesce(sum(${signed}) filter (where ${transactions.paymentMethod} = 'cash'), 0)`,
             before: sql<string>`coalesce(sum(${signed}) filter (where ${transactions.occurredAt} < ${monthStart}), 0)`,
           })
           .from(transactions)
@@ -61,6 +63,7 @@ export function createReportRepo(db: Db): ReportRepo {
       ])
       return {
         netAll: Number(net?.all ?? 0),
+        netCash: Number(net?.cash ?? 0),
         netBeforeMonth: Number(net?.before ?? 0),
         days: days.map((d) => ({ day: d.day, income: Number(d.income), expense: Number(d.expense) })),
       }

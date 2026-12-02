@@ -161,7 +161,8 @@ export function fakeTransactionRepo(store: {
 }
 
 export function fakeSettingsRepo(): SettingsRepo {
-  const map = new Map<string, Settings & { fcmToken: string | null }>()
+  type Row = Settings & { fcmToken: string | null; openingCash: number | null }
+  const map = new Map<string, Row>()
   const get = (userId: string) => {
     if (!map.has(userId)) {
       map.set(userId, {
@@ -172,20 +173,23 @@ export function fakeSettingsRepo(): SettingsRepo {
         theme: 'system',
         hasPushToken: false,
         openingBalance: null,
+        openingCash: null,
         fcmToken: null,
       })
     }
     return map.get(userId)!
   }
-  const pub = ({ fcmToken: _f, ...s }: Settings & { fcmToken: string | null }): Settings => s
+  const pub = ({ fcmToken: _f, openingCash: _c, ...s }: Row): Settings => s
   return {
     get: async (userId) => pub(get(userId)),
     getTimezone: async (userId) => get(userId).timezone,
     getPushTarget: async (userId) => ({ fcmToken: get(userId).fcmToken }),
-    getOpeningBalance: async (userId) => get(userId).openingBalance,
-    setOpeningBalance: async (userId, value) => {
-      get(userId).openingBalance = value
-      return pub(get(userId))
+    getOpenings: async (userId) => ({ balance: get(userId).openingBalance, cash: get(userId).openingCash }),
+    setOpenings: async (userId, value) => {
+      const s = get(userId)
+      if ('balance' in value) s.openingBalance = value.balance ?? null
+      if ('cash' in value) s.openingCash = value.cash ?? null
+      return pub(s)
     },
     update: async (userId, data) => {
       const s = get(userId)
@@ -236,17 +240,19 @@ export function fakeReportRepo(store: { transactions: (Transaction & { userId: s
       const signed = (t: Transaction) => (t.type === 'income' ? t.amount : -t.amount)
       const days = new Map<string, { day: string; income: number; expense: number }>()
       let netAll = 0
+      let netCash = 0
       let netBeforeMonth = 0
       for (const t of mine) {
         const day = dayIn(t.occurredAt, tz)
         netAll += signed(t)
+        if (t.paymentMethod === 'cash') netCash += signed(t)
         if (day < `${month}-01`) netBeforeMonth += signed(t)
         if (!day.startsWith(month)) continue
         const d = days.get(day) ?? { day, income: 0, expense: 0 }
         d[t.type] += t.amount
         days.set(day, d)
       }
-      return { netAll, netBeforeMonth, days: [...days.values()] }
+      return { netAll, netCash, netBeforeMonth, days: [...days.values()] }
     },
   }
 }
