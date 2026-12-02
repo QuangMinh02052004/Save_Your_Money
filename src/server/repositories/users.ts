@@ -42,7 +42,7 @@ export function createUserRepo(db: Db): UserRepo {
         db.delete(categories).where(eq(categories.userId, userId)),
         db.insert(categories).values(DEFAULT_CATEGORIES.map((c) => ({ ...c, userId, isDefault: true }))),
         // ảnh chứng từ đã xoá theo giao dịch (cascade); số tiền ban đầu cũng về chưa nhập
-        db.update(settings).set({ openingBalance: null, openingCash: null }).where(eq(settings.userId, userId)),
+        db.update(settings).set({ openingBalance: null, openingCash: null, openingPocket: null }).where(eq(settings.userId, userId)),
       ])
     },
   }

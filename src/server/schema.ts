@@ -21,6 +21,8 @@ import {
 export const txTypeEnum = pgEnum('tx_type', ['income', 'expense'])
 export const paymentMethodEnum = pgEnum('payment_method', [
   'cash',
+  /** tiền mặt để trong túi (cash = trong bóp) */
+  'pocket',
   'bank_transfer',
   'card',
   'e_wallet',
@@ -200,7 +202,9 @@ export const settings = pgTable('settings', {
   fcmToken: text('fcm_token'),
   /** Số tiền có lúc bắt đầu dùng app. NULL = chưa nhập. Số tiền hiện có = ban đầu + thu − chi. */
   openingBalance: money('opening_balance'),
-  /** Tiền trong bóp (tiền mặt) lúc bắt đầu. NULL = chưa tách ví. Tài khoản = tổng − tiền mặt. */
+  /** Tiền trong bóp lúc bắt đầu. NULL = chưa tách ví. */
   openingCash: money('opening_cash'),
+  /** Tiền trong túi lúc bắt đầu. NULL = 0. Tài khoản = tổng − bóp − túi. */
+  openingPocket: money('opening_pocket'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

@@ -79,23 +79,23 @@ export interface ReportRepo {
   byCategory(userId: string, month: string, tz: string, type: TxType): Promise<CategoryTotal[]>
   trend(userId: string, month: string, tz: string, granularity: Granularity): Promise<TrendPoint[]>
   /**
-   * Thu − chi toàn thời gian (tổng và riêng tiền mặt), thu − chi trước tháng,
+   * Thu − chi toàn thời gian (tổng, riêng tiền trong bóp và trong túi), thu − chi trước tháng,
    * và tổng thu/chi từng ngày trong tháng (theo múi giờ user).
    */
   balanceTotals(
     userId: string,
     month: string,
     tz: string,
-  ): Promise<{ netAll: number; netCash: number; netBeforeMonth: number; days: DayTotals[] }>
+  ): Promise<{ netAll: number; netCash: number; netPocket: number; netBeforeMonth: number; days: DayTotals[] }>
 }
 
-export type Openings = { balance: number | null; cash: number | null }
+export type Openings = { balance: number | null; cash: number | null; pocket: number | null }
 
 export interface SettingsRepo {
   get(userId: string): Promise<Settings>
   getTimezone(userId: string): Promise<string>
   getPushTarget(userId: string): Promise<{ fcmToken: string | null }>
-  /** balance = tổng ban đầu, cash = tiền trong bóp ban đầu (null = chưa nhập) */
+  /** balance = tổng ban đầu, cash / pocket = tiền trong bóp / túi ban đầu (null = chưa nhập) */
   getOpenings(userId: string): Promise<Openings>
   setOpenings(userId: string, value: Partial<Openings>): Promise<Settings>
   update(userId: string, data: SettingsUpdate): Promise<Settings>

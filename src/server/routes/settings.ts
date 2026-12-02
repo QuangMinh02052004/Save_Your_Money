@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
-import { setBalanceSchema, walletTransferSchema } from '../../lib/schemas/balance.js'
+import { buildBalanceReport, setBalanceSchema, walletTransferSchema, type Wallet } from '../../lib/schemas/balance.js'
 import { monthInTimeZone } from '../../lib/schemas/budget.js'
 import { settingsUpdateSchema } from '../../lib/schemas/settings.js'
 import type { AppEnv } from '../deps.js'
@@ -8,6 +8,8 @@ import { ApiError } from '../errors.js'
 import { requireAuth } from '../middleware/auth.js'
 import { buildTransactionsCsv } from '../services/csv.js'
 import { parseJson } from '../validate.js'
+
+const WALLET_NAMES: Record<Wallet, string> = { cash: 'Trong bóp', pocket: 'Trong túi', bank: 'Tài khoản' }
 
 async function netTotals(c: Context<AppEnv>) {
   const repos = c.var.deps.repos()
@@ -24,36 +26,53 @@ export const settingsRoutes = new Hono<AppEnv>()
     const input = await parseJson(c, settingsUpdateSchema)
     return c.json(await c.var.deps.repos().settings.update(c.var.userId, input))
   })
-  /** "Tôi đang có X trong bóp, Y trong tài khoản" → lưu số dư ban đầu tương ứng. */
+  /** "Tôi đang có X trong bóp, Y trong túi, Z trong tài khoản" → lưu số dư ban đầu tương ứng. */
   .put('/balance', async (c) => {
     const input = await parseJson(c, setBalanceSchema)
     const repos = c.var.deps.repos()
-    const { netAll, netCash } = await netTotals(c)
+    const { netAll, netCash, netPocket } = await netTotals(c)
     if ('current' in input) return c.json(await repos.settings.setOpenings(c.var.userId, { balance: input.current - netAll }))
     return c.json(
       await repos.settings.setOpenings(c.var.userId, {
-        balance: input.cash + input.bank - netAll,
+        balance: input.cash + input.pocket + input.bank - netAll,
         cash: input.cash - netCash,
+        pocket: input.pocket - netPocket,
       }),
     )
   })
-  /** Rút tiền từ tài khoản ra bóp / nạp tiền trong bóp vào tài khoản. Tổng không đổi. */
+  /**
+   * Chuyển tiền giữa bóp / túi / tài khoản. Tổng không đổi nên chỉ dịch số dư ban đầu
+   * của bóp và túi (tài khoản = tổng − bóp − túi tự cân lại).
+   */
   .post('/balance/transfer', async (c) => {
-    const { direction, amount } = await parseJson(c, walletTransferSchema)
+    const { from, to, amount } = await parseJson(c, walletTransferSchema)
     const repos = c.var.deps.repos()
-    const [openings, { netAll, netCash }] = await Promise.all([repos.settings.getOpenings(c.var.userId), netTotals(c)])
-    if (openings.balance === null || openings.cash === null) {
-      throw new ApiError(409, 'WALLET_NOT_SET', 'Hãy nhập tiền trong bóp và trong tài khoản trước')
+    const [openings, totals] = await Promise.all([repos.settings.getOpenings(c.var.userId), netTotals(c)])
+    const report = buildBalanceReport({
+      openingBalance: openings.balance,
+      openingCash: openings.cash,
+      openingPocket: openings.pocket,
+      ...totals,
+    })
+    if (!report.wallets) {
+      throw new ApiError(409, 'WALLET_NOT_SET', 'Hãy nhập tiền trong bóp, trong túi và trong tài khoản trước')
     }
-    const cash = openings.cash + netCash
-    const bank = openings.balance + netAll - cash
-    const available = direction === 'withdraw' ? bank : cash
+    const available = report.wallets[from]
     if (amount > available) {
-      const where = direction === 'withdraw' ? 'Tài khoản' : 'Trong bóp'
-      throw new ApiError(400, 'INSUFFICIENT_FUNDS', `${where} chỉ còn ${Math.max(available, 0).toLocaleString('vi-VN')} ₫`)
+      throw new ApiError(
+        400,
+        'INSUFFICIENT_FUNDS',
+        `${WALLET_NAMES[from]} chỉ còn ${Math.max(available, 0).toLocaleString('vi-VN')} ₫`,
+      )
     }
-    const cashDelta = direction === 'withdraw' ? amount : -amount
-    return c.json(await repos.settings.setOpenings(c.var.userId, { cash: openings.cash + cashDelta }))
+    const opening = { cash: openings.cash ?? 0, pocket: openings.pocket ?? 0 }
+    const shift = (w: Wallet) => (w === from ? -amount : w === to ? amount : 0)
+    return c.json(
+      await repos.settings.setOpenings(c.var.userId, {
+        cash: opening.cash + shift('cash'),
+        pocket: opening.pocket + shift('pocket'),
+      }),
+    )
   })
   /** Gửi thông báo thử tới thiết bị đã đăng ký FCM */
   .post('/push-test', async (c) => {

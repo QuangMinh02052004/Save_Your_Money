@@ -21,11 +21,11 @@ export function useBalance(month: string) {
   })
 }
 
-/** "Tôi đang có X trong bóp, Y trong tài khoản" */
+/** "Tôi đang có X trong bóp, Y trong túi, Z trong tài khoản" */
 export function useSetBalance() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: { cash: number; bank: number }) => api.put<Settings>('/settings/balance', input),
+    mutationFn: (input: { cash: number; pocket: number; bank: number }) => api.put<Settings>('/settings/balance', input),
     onSuccess: (s) => {
       qc.setQueryData(['settings'], s)
       return qc.invalidateQueries({ queryKey: ['reports', 'balance'] })

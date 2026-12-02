@@ -39,7 +39,13 @@ export const reportRoutes = new Hono<AppEnv>()
       repos.settings.getOpenings(c.var.userId),
       repos.reports.balanceTotals(c.var.userId, month, tz),
     ])
-    return c.json(buildBalanceReport({ openingBalance: openings.balance, openingCash: openings.cash, ...totals }))
+    return c.json(buildBalanceReport({
+        openingBalance: openings.balance,
+        openingCash: openings.cash,
+        openingPocket: openings.pocket,
+        ...totals,
+      }),
+    )
   })
   .get('/trend', async (c) => {
     const { month, granularity } = parseQuery(c, trendQuerySchema)

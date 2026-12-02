@@ -9,12 +9,13 @@ import {
   type TxType,
 } from './common.js'
 
-export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'card', 'e_wallet', 'other'] as const
+export const PAYMENT_METHODS = ['cash', 'pocket', 'bank_transfer', 'card', 'e_wallet', 'other'] as const
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS, { error: 'Phương thức không hợp lệ' })
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  cash: 'Tiền mặt',
+  cash: 'Tiền mặt (bóp)',
+  pocket: 'Tiền mặt (túi)',
   bank_transfer: 'Chuyển khoản',
   card: 'Thẻ',
   e_wallet: 'Ví điện tử',

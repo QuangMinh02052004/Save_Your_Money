@@ -8,29 +8,31 @@ const balanceAmount = z
   .min(-999_999_999_999, 'Số tiền quá lớn')
   .max(999_999_999_999, 'Số tiền quá lớn')
 
+/** cash = trong bóp, pocket = trong túi, bank = tài khoản (ngân hàng, thẻ, ví điện tử) */
+export const WALLETS = ['cash', 'pocket', 'bank'] as const
+export type Wallet = (typeof WALLETS)[number]
+export type WalletAmounts = Record<Wallet, number>
+
+/** Tiền mặt (bóp) → bóp; tiền mặt (túi) → túi; chuyển khoản / thẻ / ví điện tử / khác → tài khoản. */
+export const walletOf = (method: PaymentMethod): Wallet =>
+  method === 'cash' ? 'cash' : method === 'pocket' ? 'pocket' : 'bank'
+
 /**
  * Người dùng nhập số tiền đang có → server suy ra số dư ban đầu.
- * - { cash, bank }: tiền trong bóp + tiền trong tài khoản
+ * - { cash, pocket, bank }: tiền trong bóp, trong túi, trong tài khoản
  * - { current }: chỉ tổng (bản app cũ)
  */
 export const setBalanceSchema = z.union([
-  z.object({ cash: balanceAmount, bank: balanceAmount }),
+  z.object({ cash: balanceAmount, pocket: balanceAmount.default(0), bank: balanceAmount }),
   z.object({ current: balanceAmount }),
 ])
-export type SetBalanceInput = z.infer<typeof setBalanceSchema>
+export type SetBalanceInput = z.input<typeof setBalanceSchema>
 
-/** withdraw: rút từ tài khoản ra bóp · deposit: nạp tiền trong bóp vào tài khoản */
-export const TRANSFER_DIRECTIONS = ['withdraw', 'deposit'] as const
-export type TransferDirection = (typeof TRANSFER_DIRECTIONS)[number]
-export const walletTransferSchema = z.object({
-  direction: z.enum(TRANSFER_DIRECTIONS),
-  amount: amountSchema,
-})
+/** Chuyển tiền giữa 2 nguồn (rút ATM, bỏ tiền từ bóp ra túi…). Tổng không đổi. */
+export const walletTransferSchema = z
+  .object({ from: z.enum(WALLETS), to: z.enum(WALLETS), amount: amountSchema })
+  .refine((v) => v.from !== v.to, { message: 'Hãy chọn 2 nguồn tiền khác nhau', path: ['to'] })
 export type WalletTransferInput = z.infer<typeof walletTransferSchema>
-
-export type Wallet = 'cash' | 'bank'
-/** Trả bằng tiền mặt → tiền trong bóp; chuyển khoản / thẻ / ví điện tử / khác → tài khoản. */
-export const walletOf = (method: PaymentMethod): Wallet => (method === 'cash' ? 'cash' : 'bank')
 
 export type DayTotals = { day: string; income: number; expense: number }
 
@@ -42,8 +44,8 @@ export type BalanceReport = {
   openingBalance: number | null
   /** Số tiền hiện có = ban đầu + tổng thu − tổng chi */
   current: number
-  /** Tách theo ví; null = chưa nhập tiền trong bóp */
-  wallets: { cash: number; bank: number } | null
+  /** Tách theo nguồn tiền; null = chưa nhập tiền trong bóp */
+  wallets: WalletAmounts | null
   /** Số tiền lúc bắt đầu tháng đang xem */
   monthStart: number
   /** Chỉ các ngày có giao dịch trong tháng, tăng dần */
@@ -59,8 +61,10 @@ export function openingFromCurrent(current: number, netAll: number): number {
 export function buildBalanceReport(args: {
   openingBalance: number | null
   openingCash: number | null
+  openingPocket: number | null
   netAll: number
   netCash: number
+  netPocket: number
   netBeforeMonth: number
   days: DayTotals[]
 }): BalanceReport {
@@ -75,11 +79,13 @@ export function buildBalanceReport(args: {
       return { ...d, start, end: running }
     })
   const current = opening + args.netAll
-  const cash = args.openingBalance !== null && args.openingCash !== null ? args.openingCash + args.netCash : null
+  const split = args.openingBalance !== null && args.openingCash !== null
+  const cash = (args.openingCash ?? 0) + args.netCash
+  const pocket = (args.openingPocket ?? 0) + args.netPocket
   return {
     openingBalance: args.openingBalance,
     current,
-    wallets: cash === null ? null : { cash, bank: current - cash },
+    wallets: split ? { cash, pocket, bank: current - cash - pocket } : null,
     monthStart,
     days,
   }

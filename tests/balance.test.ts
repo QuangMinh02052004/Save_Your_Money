@@ -9,8 +9,10 @@ describe('buildBalanceReport', () => {
     const r = buildBalanceReport({
       openingBalance: 1_000_000,
       openingCash: null,
+      openingPocket: null,
       netAll: -150_000,
       netCash: 0,
+      netPocket: 0,
       netBeforeMonth: -100_000,
       days: [
         { day: '2026-12-03', income: 0, expense: 30_000 },
@@ -26,7 +28,16 @@ describe('buildBalanceReport', () => {
   })
 
   it('chưa nhập số tiền ban đầu → tính như 0, giữ openingBalance = null', () => {
-    const r = buildBalanceReport({ openingBalance: null, openingCash: 500, netAll: 200, netCash: 50, netBeforeMonth: 0, days: [] })
+    const r = buildBalanceReport({
+      openingBalance: null,
+      openingCash: 500,
+      openingPocket: null,
+      netAll: 200,
+      netCash: 50,
+      netPocket: 0,
+      netBeforeMonth: 0,
+      days: [],
+    })
     expect(r).toEqual({ openingBalance: null, current: 200, wallets: null, monthStart: 0, days: [] })
   })
 
@@ -34,8 +45,10 @@ describe('buildBalanceReport', () => {
     const r: BalanceReport = buildBalanceReport({
       openingBalance: 500,
       openingCash: null,
+      openingPocket: null,
       netAll: 300,
       netCash: 0,
+      netPocket: 0,
       netBeforeMonth: 100,
       days: [
         { day: '2026-12-02', income: 300, expense: 0 },
@@ -49,9 +62,21 @@ describe('buildBalanceReport', () => {
   })
 
   it('tách ví: tiền trong bóp = ban đầu + thu/chi tiền mặt, tài khoản = phần còn lại', () => {
-    const r = buildBalanceReport({ openingBalance: 1_000, openingCash: 300, netAll: -200, netCash: -50, netBeforeMonth: 0, days: [] })
+    const r = buildBalanceReport({
+      openingBalance: 1_000,
+      openingCash: 300,
+      openingPocket: 100,
+      netAll: -200,
+      netCash: -50,
+      netPocket: -30,
+      netBeforeMonth: 0,
+      days: [],
+    })
     expect(r.current).toBe(800)
-    expect(r.wallets).toEqual({ cash: 250, bank: 550 })
+    expect(r.wallets).toEqual({ cash: 250, pocket: 70, bank: 480 })
+    // đã tách bóp nhưng chưa có túi (dữ liệu cũ) → túi tính từ 0
+    const old = buildBalanceReport({ ...r, openingBalance: 1_000, openingCash: 300, openingPocket: null, netAll: 0, netCash: 0, netPocket: 0, netBeforeMonth: 0, days: [] })
+    expect(old.wallets).toEqual({ cash: 300, pocket: 0, bank: 700 })
   })
 
   it('openingFromCurrent', () => {
@@ -108,41 +133,54 @@ describe('balance routes', () => {
     ])
   })
 
-  it('tách ví theo phương thức thanh toán; rút / nạp giữ nguyên tổng', async () => {
+  it('tách 3 nguồn tiền theo phương thức thanh toán; chuyển tiền giữa các nguồn giữ nguyên tổng', async () => {
     const userId = store.users[0]!.id
     const food = store.categories.find((c) => c.userId === userId && c.type === 'expense')!
     const add = (amount: number, paymentMethod: string) =>
       call('POST', '/transactions', { amount, categoryId: food.id, type: 'expense', paymentMethod, occurredAt: '2026-12-01T09:00:00+07:00' })
+    const move = (from: string, to: string, amount: number) => call('POST', '/settings/balance/transfer', { from, to, amount })
+    const balance = async () => ((await (await call('GET', '/reports/balance?month=2026-12')).json()) as BalanceReport)
     await add(30_000, 'cash')
     await add(100_000, 'card')
 
-    // chưa nhập ví → không rút được
-    expect((await call('POST', '/settings/balance/transfer', { direction: 'withdraw', amount: 1 })).status).toBe(409)
+    // chưa nhập nguồn tiền → không chuyển được
+    expect((await move('bank', 'cash', 1)).status).toBe(409)
 
-    expect((await call('PUT', '/settings/balance', { cash: 200_000, bank: 1_000_000 })).status).toBe(200)
-    const balance = async () => ((await (await call('GET', '/reports/balance?month=2026-12')).json()) as BalanceReport)
-    expect((await balance()).wallets).toEqual({ cash: 200_000, bank: 1_000_000 })
+    expect((await call('PUT', '/settings/balance', { cash: 200_000, pocket: 50_000, bank: 1_000_000 })).status).toBe(200)
+    expect((await balance()).wallets).toEqual({ cash: 200_000, pocket: 50_000, bank: 1_000_000 })
 
-    // tiêu thêm 50k tiền mặt, 20k chuyển khoản
+    // tiêu 50k bóp, 10k túi, 20k chuyển khoản
     await add(50_000, 'cash')
+    await add(10_000, 'pocket')
     await add(20_000, 'bank_transfer')
     let b = await balance()
-    expect(b.wallets).toEqual({ cash: 150_000, bank: 980_000 })
-    expect(b.current).toBe(1_130_000)
+    expect(b.wallets).toEqual({ cash: 150_000, pocket: 40_000, bank: 980_000 })
+    expect(b.current).toBe(1_170_000)
 
-    // rút 500k ra bóp
-    expect((await call('POST', '/settings/balance/transfer', { direction: 'withdraw', amount: 500_000 })).status).toBe(200)
+    // rút 500k ra bóp, rồi bỏ 100k từ bóp ra túi
+    expect((await move('bank', 'cash', 500_000)).status).toBe(200)
+    expect((await move('cash', 'pocket', 100_000)).status).toBe(200)
     b = await balance()
-    expect(b.wallets).toEqual({ cash: 650_000, bank: 480_000 })
-    expect(b.current).toBe(1_130_000)
+    expect(b.wallets).toEqual({ cash: 550_000, pocket: 140_000, bank: 480_000 })
+    expect(b.current).toBe(1_170_000)
 
-    // nạp lại quá số tiền trong bóp → báo lỗi, không đổi gì
-    const tooMuch = await call('POST', '/settings/balance/transfer', { direction: 'deposit', amount: 700_000 })
+    // chuyển quá số đang có → báo lỗi, không đổi gì
+    const tooMuch = await move('pocket', 'bank', 200_000)
     expect(tooMuch.status).toBe(400)
-    expect((await balance()).wallets).toEqual({ cash: 650_000, bank: 480_000 })
+    expect(((await tooMuch.json()) as { error: { message: string } }).error.message).toContain('Trong túi')
+    expect((await balance()).wallets).toEqual({ cash: 550_000, pocket: 140_000, bank: 480_000 })
 
-    expect((await call('POST', '/settings/balance/transfer', { direction: 'deposit', amount: 150_000 })).status).toBe(200)
-    expect((await balance()).wallets).toEqual({ cash: 500_000, bank: 630_000 })
+    // cùng 1 nguồn → không hợp lệ
+    expect((await move('cash', 'cash', 1)).status).toBe(400)
+
+    expect((await move('pocket', 'bank', 140_000)).status).toBe(200)
+    expect((await balance()).wallets).toEqual({ cash: 550_000, pocket: 0, bank: 620_000 })
+  })
+
+  it('bản app cũ chỉ gửi { cash, bank } → túi = 0', async () => {
+    expect((await call('PUT', '/settings/balance', { cash: 100, bank: 900 })).status).toBe(200)
+    const b = (await (await call('GET', '/reports/balance?month=2026-12')).json()) as BalanceReport
+    expect(b.wallets).toEqual({ cash: 100, pocket: 0, bank: 900 })
   })
 
   it('validate số tiền', async () => {

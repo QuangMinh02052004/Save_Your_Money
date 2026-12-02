@@ -29,6 +29,13 @@
       "when": 1796177481199,
       "tag": "0003_wallet_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796178070443,
+      "tag": "0004_wallet_pocket",
+      "breakpoints": true
     }
   ]
 }

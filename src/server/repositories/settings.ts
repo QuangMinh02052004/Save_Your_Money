@@ -43,7 +43,7 @@ export function createSettingsRepo(db: Db): SettingsRepo {
     async getOpenings(userId) {
       const row = await getRow(userId)
       const num = (v: number | null) => (v === null ? null : Number(v))
-      return { balance: num(row.openingBalance), cash: num(row.openingCash) }
+      return { balance: num(row.openingBalance), cash: num(row.openingCash), pocket: num(row.openingPocket) }
     },
 
     async setOpenings(userId, value) {
@@ -53,6 +53,7 @@ export function createSettingsRepo(db: Db): SettingsRepo {
         .set({
           ...('balance' in value && { openingBalance: value.balance }),
           ...('cash' in value && { openingCash: value.cash }),
+          ...('pocket' in value && { openingPocket: value.pocket }),
           updatedAt: sql`now()`,
         })
         .where(eq(settings.userId, userId))

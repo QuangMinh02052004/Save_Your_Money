@@ -234,7 +234,7 @@ export function TransactionForm({ editing, defaultType, submitting, deleting, on
         </FormField>
         <FormField
           label={vi.tx.paymentMethod}
-          hint={`${type === 'expense' ? 'Trừ vào' : 'Cộng vào'} ${walletOf(method) === 'cash' ? 'tiền trong bóp' : 'tài khoản'}`}
+          hint={`${type === 'expense' ? 'Trừ vào' : 'Cộng vào'} ${vi.wallet.into[walletOf(method)]}`}
         >
           {(controlProps) => (
           <Controller
