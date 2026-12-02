@@ -64,6 +64,10 @@ export const vi = {
   dashboard: {
     greeting: (name: string) => `Chào ${name} 👋`,
     balance: 'Số dư tháng này',
+    balanceEndOf: (month: string) => `Số dư cuối ${month.toLowerCase()}`,
+    balanceSum: 'Bóp + túi + tài khoản',
+    monthNet: 'Thu − chi tháng này',
+    pastBreakdown: 'Chia theo bóp / túi / tài khoản chỉ hiện ở tháng hiện tại.',
     income: 'Thu nhập',
     expense: 'Chi tiêu',
     savingRate: 'Tỷ lệ tiết kiệm',

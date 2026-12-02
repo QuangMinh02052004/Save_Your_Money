@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { balanceOnDay, buildBalanceReport, openingFromCurrent } from '../src/lib/schemas/balance'
+import { balanceOnDay, buildBalanceReport, openingFromCurrent, walletPercents } from '../src/lib/schemas/balance'
 import type { BalanceReport } from '../src/lib/schemas/balance'
 import { createApp } from '../src/server/app'
 import { fakeDeps, makeFakeStore, type FakeStore } from './fakes'
@@ -77,6 +77,13 @@ describe('buildBalanceReport', () => {
     // đã tách bóp nhưng chưa có túi (dữ liệu cũ) → túi tính từ 0
     const old = buildBalanceReport({ ...r, openingBalance: 1_000, openingCash: 300, openingPocket: null, netAll: 0, netCash: 0, netPocket: 0, netBeforeMonth: 0, days: [] })
     expect(old.wallets).toEqual({ cash: 300, pocket: 0, bank: 700 })
+  })
+
+  it('walletPercents: tổng luôn 100%, bỏ qua số âm', () => {
+    expect(walletPercents({ cash: 800_000, pocket: 35_000, bank: 1_900_000 })).toEqual({ cash: 29, pocket: 1, bank: 70 })
+    expect(walletPercents({ cash: 1, pocket: 1, bank: 1 })).toEqual({ cash: 34, pocket: 33, bank: 33 })
+    expect(walletPercents({ cash: 500, pocket: 0, bank: -200 })).toEqual({ cash: 100, pocket: 0, bank: 0 })
+    expect(walletPercents({ cash: 0, pocket: 0, bank: 0 })).toEqual({ cash: 0, pocket: 0, bank: 0 })
   })
 
   it('openingFromCurrent', () => {

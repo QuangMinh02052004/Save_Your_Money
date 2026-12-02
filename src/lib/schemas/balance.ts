@@ -101,3 +101,23 @@ export function balanceOnDay(report: BalanceReport, day: string): { start: numbe
   }
   return { start: carry, end: carry, income: 0, expense: 0 }
 }
+
+/**
+ * % của từng nguồn (chỉ tính phần dương), làm tròn số nguyên sao cho tổng đúng 100
+ * (phần dư chia cho nguồn có phần lẻ lớn nhất).
+ */
+export function walletPercents(w: WalletAmounts): WalletAmounts {
+  const pos = WALLETS.map((k) => Math.max(0, w[k]))
+  const total = pos.reduce((a, b) => a + b, 0)
+  if (total === 0) return { cash: 0, pocket: 0, bank: 0 }
+  const raw = pos.map((v) => (v / total) * 100)
+  const out = raw.map(Math.floor)
+  let left = 100 - out.reduce((a, b) => a + b, 0)
+  const order = raw.map((v, i) => [v - Math.floor(v), i] as const).sort((a, b) => b[0] - a[0])
+  for (const [, i] of order) {
+    if (left <= 0) break
+    out[i]! += 1
+    left--
+  }
+  return { cash: out[0]!, pocket: out[1]!, bank: out[2]! }
+}

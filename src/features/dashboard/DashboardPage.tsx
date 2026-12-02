@@ -15,7 +15,6 @@ import { TransactionRow } from '@/features/transactions/TransactionList'
 import { vi } from '@/lib/i18n/vi'
 import { currentMonth } from '@/lib/month'
 import { SummaryCard } from './SummaryCard'
-import { WalletCard } from './WalletCard'
 
 function RecentTransactions() {
   const { data, isPending, isError, error, refetch } = useRecentTransactions(5)
@@ -77,7 +76,6 @@ export function DashboardPage() {
         <MonthSwitcher month={month} onChange={setMonth} />
       </div>
       <ReminderBanner />
-      <WalletCard />
       <SummaryCard month={month} />
       <BudgetAlertBanner month={month} />
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
