@@ -1,7 +1,7 @@
-import { and, eq, ne, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, ne, sql } from 'drizzle-orm'
 import type { Settings } from '../../lib/schemas/settings.js'
 import type { Db } from '../db.js'
-import { settings } from '../schema.js'
+import { pushSubscriptions, settings, transactions } from '../schema.js'
 import type { SettingsRepo } from './types.js'
 
 type Row = typeof settings.$inferSelect
@@ -64,6 +64,32 @@ export function createSettingsRepo(db: Db): SettingsRepo {
     async getPushTarget(userId) {
       const row = await getRow(userId)
       return { fcmToken: row.fcmToken }
+    },
+
+    async claimDueReminders(windowMinutes) {
+      // Giờ / ngày hiện tại theo múi giờ của từng user
+      const localNow = sql`(now() at time zone ${settings.timezone})`
+      const today = sql`(${localNow})::date`
+      const rows = await db
+        .update(settings)
+        .set({ remindedOn: sql`${today}` })
+        .where(
+          and(
+            isNotNull(settings.notifyTime),
+            // đã tới giờ nhắc, trễ tối đa windowMinutes (cron có thể chạy muộn)
+            sql`(${localNow})::time - ${settings.notifyTime} between interval '0' and make_interval(mins => ${windowMinutes}::int)`,
+            sql`${settings.remindedOn} is distinct from ${today}`,
+            sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${settings.userId})`,
+            // hôm nay đã ghi giao dịch thì thôi không nhắc
+            sql`not exists (
+              select 1 from ${transactions}
+              where ${transactions.userId} = ${settings.userId}
+                and ${transactions.occurredAt} >= ((${today})::timestamp at time zone ${settings.timezone})
+            )`,
+          ),
+        )
+        .returning({ userId: settings.userId })
+      return rows.map((r) => r.userId)
     },
 
     async update(userId, data) {

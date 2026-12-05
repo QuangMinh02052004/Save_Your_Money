@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/features/auth/store'
+import { useWebPushState, WebPushSettings } from '@/features/notifications/WebPushSettings'
 import { api } from '@/lib/api-client'
 import { formatVND } from '@/lib/format'
 import { vi } from '@/lib/i18n/vi'
@@ -119,6 +120,7 @@ export function SettingsPage() {
   const wipe = useWipeData()
   const [wipeOpen, setWipeOpen] = useState(false)
   const [phrase, setPhrase] = useState('')
+  const [webPush, setWebPush] = useWebPushState()
   const s = settings.data
 
   const patch = (p: Parameters<typeof update.mutate>[0]) =>
@@ -203,10 +205,11 @@ export function SettingsPage() {
           </Section>
 
           <Section title={vi.settings.notifications}>
+            {!isNative() && <WebPushSettings state={webPush} setState={setWebPush} />}
             <Row
               icon={Bell}
               label={vi.settings.dailyReminder}
-              desc={isNative() ? undefined : vi.settings.reminderWebNote}
+              desc={isNative() ? undefined : webPush === 'on' ? vi.settings.reminderPushNote : vi.settings.reminderWebNote}
             >
               <Switch
                 checked={s.notifyTime !== null}

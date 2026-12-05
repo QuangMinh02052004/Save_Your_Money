@@ -79,6 +79,11 @@ export default tseslint.config(
       ],
     },
   },
+  // ---- Service worker (Web Push) ----
+  {
+    files: ['public/sw.js'],
+    languageOptions: { globals: globals.serviceworker, sourceType: 'script' },
+  },
   {
     files: ['tests/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

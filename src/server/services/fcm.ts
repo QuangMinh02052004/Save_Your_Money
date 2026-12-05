@@ -11,6 +11,8 @@ export type PushMessage = {
   body: string
   /** Dữ liệu kèm theo (chỉ string) — client dùng `route` để mở đúng màn hình */
   data?: Record<string, string>
+  /** Web Push: thông báo cùng tag thay thế nhau thay vì chồng lên */
+  tag?: string
 }
 
 export type SendResult = 'ok' | 'invalid-token' | 'error'

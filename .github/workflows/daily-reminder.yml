@@ -1,0 +1,27 @@
+# Gửi thông báo "nhắc ghi chi tiêu" cho iPhone / trình duyệt (Web Push).
+# Vercel gói Hobby chỉ cho cron 1 lần/ngày nên dùng GitHub Actions gọi API mỗi ~10 phút;
+# máy chủ tự chọn ai đã tới giờ nhắc và chỉ gửi 1 lần/ngày (settings.reminded_on).
+# Cần secret CRON_SECRET (trùng biến môi trường CRON_SECRET trên Vercel).
+name: Nhắc ghi chi tiêu
+
+on:
+  schedule:
+    # lệch khỏi phút :00 vì giờ tròn GitHub hay chạy trễ
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gọi /api/cron/daily-reminder
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://so-tiet-kiem-ochre.vercel.app' }}
+        run: |
+          curl --fail-with-body -sS --max-time 60 --retry 2 --retry-all-errors \
+            -X POST -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}/api/cron/daily-reminder"

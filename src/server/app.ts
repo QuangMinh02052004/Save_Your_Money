@@ -10,6 +10,7 @@ import { budgetRoutes } from './routes/budgets.js'
 import { categoryRoutes } from './routes/categories.js'
 import { goalRoutes } from './routes/goals.js'
 import { healthRoutes } from './routes/health.js'
+import { cronRoutes, pushRoutes } from './routes/push.js'
 import { reportRoutes } from './routes/reports.js'
 import { accountRoutes, settingsRoutes } from './routes/settings.js'
 import { transactionRoutes } from './routes/transactions.js'
@@ -46,6 +47,8 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
   app.route('/goals', goalRoutes)
   app.route('/settings', settingsRoutes)
   app.route('/account', accountRoutes)
+  app.route('/push', pushRoutes)
+  app.route('/cron', cronRoutes)
 
   app.notFound((c) =>
     c.json<ApiErrorBody>({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy' } }, 404),

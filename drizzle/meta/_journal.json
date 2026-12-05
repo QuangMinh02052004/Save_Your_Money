@@ -36,6 +36,13 @@
       "when": 1796178070443,
       "tag": "0004_wallet_pocket",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796477223076,
+      "tag": "0005_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

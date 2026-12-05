@@ -206,5 +206,27 @@ export const settings = pgTable('settings', {
   openingCash: money('opening_cash'),
   /** Tiền trong túi lúc bắt đầu. NULL = 0. Tài khoản = tổng − bóp − túi. */
   openingPocket: money('opening_pocket'),
+  /** Ngày (theo múi giờ user) đã gửi thông báo nhắc ghi chi tiêu — tránh gửi 2 lần/ngày */
+  remindedOn: date('reminded_on', { mode: 'string' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/**
+ * Đăng ký Web Push của từng trình duyệt / iPhone (Thêm vào MH chính).
+ * Một user có thể có nhiều thiết bị; một endpoint chỉ thuộc 1 user.
+ */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('push_subscriptions_user_idx').on(t.userId)],
+)

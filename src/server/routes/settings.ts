@@ -74,14 +74,15 @@ export const settingsRoutes = new Hono<AppEnv>()
       }),
     )
   })
-  /** Gửi thông báo thử tới thiết bị đã đăng ký FCM */
+  /** Gửi thông báo thử tới mọi thiết bị của user (Android FCM + iPhone / trình duyệt) */
   .post('/push-test', async (c) => {
     const notifier = c.var.deps.notifier()
-    if (!notifier?.send) throw new ApiError(503, 'PUSH_DISABLED', 'Máy chủ chưa cấu hình Firebase (FCM)')
+    if (!notifier) throw new ApiError(503, 'PUSH_DISABLED', 'Máy chủ chưa cấu hình thông báo đẩy')
     const result = await notifier.send(c, {
       title: 'Sổ Tiết Kiệm 🔔',
-      body: 'Thông báo đẩy đã hoạt động!',
+      body: 'Thông báo đã hoạt động! Bạn sẽ nhận cảnh báo ngân sách và lời nhắc ghi chi tiêu ở đây.',
       data: { route: '/settings' },
+      tag: 'push-test',
     })
     if (result === 'no-token') throw new ApiError(409, 'NO_DEVICE', 'Thiết bị chưa đăng ký nhận thông báo')
     if (result === 'invalid-token') throw new ApiError(409, 'NO_DEVICE', 'Thiết bị đã hết hạn đăng ký, hãy mở lại app')

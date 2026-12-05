@@ -57,6 +57,9 @@ File SQL trong `drizzle/` được commit vào git; không sửa tay migration �
 | `VITE_APP_ORIGIN` | server (CORS) | Origin web, vd. `https://so-tiet-kiem.vercel.app` (nhiều origin: phân tách dấu phẩy) |
 | `VITE_API_BASE_URL` | client | Web: `/api`. Android: `https://<app>.vercel.app/api` (đặt trong `.env.android`) |
 | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` | server | FCM HTTP v1 (service account) — dùng từ P10. Thay cho `FCM_SERVER_KEY` vì Legacy API đã bị Google tắt |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | server | Web Push cho iPhone / trình duyệt. Tạo bằng `node scripts/gen-vapid.mjs` (đổi khoá = mọi máy phải bật lại thông báo) |
+| `VAPID_SUBJECT` | server | Tuỳ chọn, `https://…` hoặc `mailto:…` (mặc định URL app) |
+| `CRON_SECRET` | server + GitHub secret | ≥ 16 ký tự, bảo vệ `/api/cron/daily-reminder` |
 
 CORS luôn cho phép thêm `https://localhost` (Capacitor Android, `androidScheme: "https"`) và `http://localhost`; khi không phải production cho phép cả `http://localhost:5173`.
 
@@ -146,10 +149,17 @@ pnpm android:release    # → android/app/build/outputs/apk/release/app-release.
 
 ## Thông báo
 
-| Loại | Android | Web |
+| Loại | Android | iPhone / web (đã bật thông báo) |
 |---|---|---|
-| Nhắc ghi chi tiêu mỗi tối (giờ trong Cài đặt) | Local notification lặp hằng ngày (`@capacitor/local-notifications`) — chạy cả khi offline, còn sau khi khởi động lại máy | Banner trên Tổng quan khi đã qua giờ nhắc mà hôm nay chưa ghi giao dịch |
-| Cảnh báo ngân sách 80% / 100% | Push FCM từ server ngay khi giao dịch làm vượt ngưỡng (mỗi ngưỡng 1 lần/tháng) | Toast sau khi lưu + banner trên Tổng quan |
+| Nhắc ghi chi tiêu mỗi tối (giờ trong Cài đặt) | Local notification lặp hằng ngày (`@capacitor/local-notifications`) — chạy cả khi offline, còn sau khi khởi động lại máy | Web Push từ server lúc giờ nhắc nếu hôm nay chưa ghi giao dịch (chưa bật: banner trên Tổng quan) |
+| Cảnh báo ngân sách 80% / 100% | Push FCM từ server ngay khi giao dịch làm vượt ngưỡng (mỗi ngưỡng 1 lần/tháng) | Web Push, cùng lúc với FCM + toast sau khi lưu |
+
+### Web Push (iPhone, trình duyệt)
+
+- iPhone cần iOS 16.4+ và **mở app từ biểu tượng ngoài Màn hình chính** (Safari/Chrome → Chia sẻ → Thêm vào MH chính); trong tab trình duyệt iOS không có thông báo. Bật ở **Cài đặt → Thông báo trên điện thoại này** → Gửi thử.
+- Server tự mã hoá (RFC 8291 aes128gcm, Web Crypto) + ký VAPID (RFC 8292, `jose`) — không dùng thư viện `web-push`. Test khớp từng byte với ví dụ của RFC.
+- `public/sw.js` chỉ nhận push + mở đúng màn hình khi bấm (không cache). Subscription hỏng (404/410) tự bị xoá; đăng xuất gỡ thiết bị khỏi tài khoản.
+- Nhắc hằng tối: Vercel Hobby chỉ cho cron 1 lần/ngày nên `.github/workflows/daily-reminder.yml` gọi `POST /api/cron/daily-reminder` mỗi ~10 phút (secret `CRON_SECRET`). Server chỉ gửi cho người đã tới giờ nhắc (trễ tối đa 3 giờ), 1 lần/ngày (`settings.reminded_on`). GitHub tạm dừng lịch chạy nếu repo không có commit nào trong 60 ngày — vào tab Actions bấm bật lại.
 
 ### Bật push FCM (Android)
 

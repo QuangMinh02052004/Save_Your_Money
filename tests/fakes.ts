@@ -11,6 +11,8 @@ import type {
   BudgetRepo,
   CategoryRepo,
   GoalRepo,
+  PushSubscriptionInput,
+  PushSubscriptionRepo,
   RefreshTokenRepo,
   RefreshTokenRow,
   ReportRepo,
@@ -160,8 +162,37 @@ export function fakeTransactionRepo(store: {
   }
 }
 
-export function fakeSettingsRepo(): SettingsRepo {
-  type Row = Settings & { fcmToken: string | null; openingCash: number | null; openingPocket: number | null }
+const localParts = (d: Date, tz: string) => {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  )
+  return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) }
+}
+
+/**
+ * store: để claimDueReminders biết user có thiết bị Web Push và hôm nay đã ghi giao dịch chưa.
+ * clock: giờ "hiện tại" cho claimDueReminders.
+ */
+export function fakeSettingsRepo(
+  store?: { transactions: (Transaction & { userId: string })[]; pushSubscriptions: FakePushSub[] },
+  clock: () => Date = () => new Date(),
+): SettingsRepo {
+  type Row = Settings & {
+    fcmToken: string | null
+    openingCash: number | null
+    openingPocket: number | null
+    remindedOn: string | null
+  }
   const map = new Map<string, Row>()
   const get = (userId: string) => {
     if (!map.has(userId)) {
@@ -176,15 +207,35 @@ export function fakeSettingsRepo(): SettingsRepo {
         openingCash: null,
         openingPocket: null,
         fcmToken: null,
+        remindedOn: null,
       })
     }
     return map.get(userId)!
   }
-  const pub = ({ fcmToken: _f, openingCash: _c, openingPocket: _p, ...s }: Row): Settings => s
+  const pub = ({ fcmToken: _f, openingCash: _c, openingPocket: _p, remindedOn: _r, ...s }: Row): Settings => s
   return {
     get: async (userId) => pub(get(userId)),
     getTimezone: async (userId) => get(userId).timezone,
     getPushTarget: async (userId) => ({ fcmToken: get(userId).fcmToken }),
+    claimDueReminders: async (windowMinutes) => {
+      const now = clock()
+      const claimed: string[] = []
+      for (const [userId, row] of map) {
+        if (!row.notifyTime) continue
+        const local = localParts(now, row.timezone)
+        const [h, m] = row.notifyTime.split(':').map(Number) as [number, number]
+        const late = local.minutes - (h * 60 + m)
+        if (late < 0 || late > windowMinutes || row.remindedOn === local.date) continue
+        if (!store?.pushSubscriptions.some((p) => p.userId === userId)) continue
+        const loggedToday = store.transactions.some(
+          (t) => t.userId === userId && localParts(new Date(t.occurredAt), row.timezone).date === local.date,
+        )
+        if (loggedToday) continue
+        row.remindedOn = local.date
+        claimed.push(userId)
+      }
+      return claimed
+    },
     getOpenings: async (userId) => ({
       balance: get(userId).openingBalance,
       cash: get(userId).openingCash,
@@ -207,6 +258,28 @@ export function fakeSettingsRepo(): SettingsRepo {
 }
 
 export type FakeAttachment = AttachmentMeta & { userId: string; data: string }
+
+export type FakePushSub = PushSubscriptionInput & { userId: string }
+
+export function fakePushSubscriptionRepo(store: { pushSubscriptions: FakePushSub[] }): PushSubscriptionRepo {
+  const drop = (pred: (p: FakePushSub) => boolean) => {
+    const keep = store.pushSubscriptions.filter((p) => !pred(p))
+    store.pushSubscriptions.splice(0, store.pushSubscriptions.length, ...keep)
+  }
+  return {
+    upsert: async (userId, sub) => {
+      drop((p) => p.endpoint === sub.endpoint)
+      store.pushSubscriptions.push({ ...sub, userId })
+    },
+    remove: async (userId, endpoint) => drop((p) => p.userId === userId && p.endpoint === endpoint),
+    removeByEndpoint: async (endpoint) => drop((p) => p.endpoint === endpoint),
+    listForUser: async (userId) =>
+      store.pushSubscriptions
+        .filter((p) => p.userId === userId)
+        .map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth })),
+    countForUser: async (userId) => store.pushSubscriptions.filter((p) => p.userId === userId).length,
+  }
+}
 
 export function fakeAttachmentRepo(store: { attachments: FakeAttachment[] }): AttachmentRepo {
   const strip = ({ userId: _u, data: _d, ...m }: FakeAttachment): AttachmentMeta => m
@@ -389,6 +462,7 @@ export function makeFakeStore() {
     budgets: [] as FakeBudget[],
     goals: [] as FakeGoal[],
     attachments: [] as FakeAttachment[],
+    pushSubscriptions: [] as FakePushSub[],
   }
 }
 
@@ -401,12 +475,13 @@ export function fakeDeps(store: FakeStore, extra: Partial<Repos> = {}): Partial<
     refreshTokens: fakeRefreshTokenRepo(store.refreshTokens),
     categories: fakeCategoryRepo(store),
     transactions: fakeTransactionRepo(store),
-    settings: fakeSettingsRepo(),
+    settings: fakeSettingsRepo(store),
     reports: fakeReportRepo(store),
     attachments: fakeAttachmentRepo(store),
     budgets: fakeBudgetRepo(store),
     goals: fakeGoalRepo(store),
+    pushSubscriptions: fakePushSubscriptionRepo(store),
     ...extra,
   } as Repos
-  return { repos: () => repos, secrets: () => TEST_SECRETS, notifier: () => null }
+  return { repos: () => repos, secrets: () => TEST_SECRETS, notifier: () => null, cronSecret: () => null }
 }

@@ -9,6 +9,12 @@ const envSchema = z.object({
   FCM_PROJECT_ID: z.string().optional(),
   FCM_CLIENT_EMAIL: z.string().optional(),
   FCM_PRIVATE_KEY: z.string().optional(),
+  /** Web Push (iPhone / trình duyệt). Tạo bằng: node scripts/gen-vapid.mjs */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
+  /** Bảo vệ /api/cron/* — GitHub Actions gửi kèm "Authorization: Bearer <CRON_SECRET>" */
+  CRON_SECRET: z.string().min(16).optional(),
 })
 
 export type Env = z.infer<typeof envSchema>

@@ -95,10 +95,27 @@ export interface SettingsRepo {
   get(userId: string): Promise<Settings>
   getTimezone(userId: string): Promise<string>
   getPushTarget(userId: string): Promise<{ fcmToken: string | null }>
+  /**
+   * Đánh dấu "đã nhắc hôm nay" cho mọi user đã tới giờ nhắc (trễ tối đa windowMinutes),
+   * có thiết bị nhận Web Push và hôm nay chưa ghi giao dịch nào. Trả về userId được đánh dấu.
+   * Một câu UPDATE nên chạy song song cũng không gửi trùng.
+   */
+  claimDueReminders(windowMinutes: number): Promise<string[]>
   /** balance = tổng ban đầu, cash / pocket = tiền trong bóp / túi ban đầu (null = chưa nhập) */
   getOpenings(userId: string): Promise<Openings>
   setOpenings(userId: string, value: Partial<Openings>): Promise<Settings>
   update(userId: string, data: SettingsUpdate): Promise<Settings>
+}
+
+export type PushSubscriptionInput = { endpoint: string; p256dh: string; auth: string; userAgent: string | null }
+
+export interface PushSubscriptionRepo {
+  upsert(userId: string, sub: PushSubscriptionInput): Promise<void>
+  remove(userId: string, endpoint: string): Promise<void>
+  /** Push service báo subscription đã chết (404/410) */
+  removeByEndpoint(endpoint: string): Promise<void>
+  listForUser(userId: string): Promise<{ endpoint: string; p256dh: string; auth: string }[]>
+  countForUser(userId: string): Promise<number>
 }
 
 export type UserRow = {
