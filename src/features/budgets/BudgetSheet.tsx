@@ -9,13 +9,18 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCategories, useCategoryMap } from '@/features/categories/api'
 import { CategoryIcon } from '@/features/categories/icons'
+import { useBalance, useCategoryTotals, useMonthSummary } from '@/features/reports/api'
 import { announceBudgetAlerts } from '@/features/transactions/api'
+import { formatCompactVND, formatVND } from '@/lib/format'
 import { vi } from '@/lib/i18n/vi'
+import { cn } from '@/lib/utils'
 import { amountSchema } from '@/lib/schemas/common'
 import type { BudgetWithUsage } from '@/lib/schemas/budget'
 import { useCreateBudget, useDeleteBudget, useUpdateBudget } from './api'
+import { applyStep, budgetOutlook, QUICK_STEPS } from './outlook'
 
-const TOTAL = '__total__'
+/** Giá trị "ngân sách tổng" trong ô chọn danh mục */
+export const TOTAL = '__total__'
 
 type Props = {
   open: boolean
@@ -23,9 +28,44 @@ type Props = {
   month: string
   editing: BudgetWithUsage | null
   existing: BudgetWithUsage[]
+  /** Mở form thêm mới với sẵn lựa chọn này (vd. TOTAL) */
+  initialTarget?: string | undefined
 }
 
-function BudgetForm({ month, editing, existing, onDone }: Omit<Props, 'open' | 'onOpenChange'> & { onDone: () => void }) {
+/** Nhập số tiền trích → thấy ngay đã chi bao nhiêu, còn được chi bao nhiêu, mỗi ngày bao nhiêu. */
+function BudgetPreview({ limit, spent, month }: { limit: number | null; spent: number; month: string }) {
+  const o = budgetOutlook(limit ?? 0, spent, month)
+  const over = o.left < 0
+  const row = 'flex items-center justify-between gap-3'
+  return (
+    <div className="bg-muted/60 space-y-1.5 rounded-lg p-3 text-sm" aria-live="polite">
+      <div className={row}>
+        <span className="text-muted-foreground">{vi.budgets.previewSpent}</span>
+        <span className="font-medium tabular-nums">{formatVND(spent)}</span>
+      </div>
+      <div className={row}>
+        <span className="text-muted-foreground">{over ? vi.budgets.previewOver : vi.budgets.previewLeft}</span>
+        <span className={cn('text-base font-semibold tabular-nums', over ? 'text-expense' : 'text-primary')}>
+          {formatVND(Math.abs(o.left))}
+        </span>
+      </div>
+      {o.perDay > 0 && (
+        <div className={row}>
+          <span className="text-muted-foreground">{vi.budgets.previewPerDay(o.daysLeft)}</span>
+          <span className="font-medium tabular-nums">≈ {formatVND(o.perDay)}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BudgetForm({
+  month,
+  editing,
+  existing,
+  initialTarget,
+  onDone,
+}: Omit<Props, 'open' | 'onOpenChange'> & { onDone: () => void }) {
   const categories = useCategories()
   const catMap = useCategoryMap()
   const create = useCreateBudget()
@@ -41,10 +81,27 @@ function BudgetForm({ month, editing, existing, onDone }: Omit<Props, 'open' | '
       .map((c) => ({ value: c.id, label: c.name })),
   ].filter((o) => !used.has(o.value))
 
-  const [target, setTarget] = useState<string>(editing ? (editing.categoryId ?? TOTAL) : (options[0]?.value ?? TOTAL))
+  const firstCategory = options.find((o) => o.value !== TOTAL)?.value
+  const [target, setTarget] = useState<string>(
+    editing
+      ? (editing.categoryId ?? TOTAL)
+      : initialTarget && options.some((o) => o.value === initialTarget)
+        ? initialTarget
+        : (firstCategory ?? options[0]?.value ?? TOTAL),
+  )
   const [limit, setLimit] = useState<number | null>(editing?.limitAmount ?? null)
   const [error, setError] = useState<string | null>(null)
   const pending = create.isPending || update.isPending
+
+  // Đã chi trong tháng của mục đang chọn (form thêm mới chưa có sẵn số này)
+  const summary = useMonthSummary(month)
+  const byCategory = useCategoryTotals(month, 'expense')
+  const balance = useBalance(month)
+  const spent = editing
+    ? editing.spent
+    : target === TOTAL
+      ? (summary.data?.expense ?? 0)
+      : (byCategory.data?.find((c) => c.categoryId === target)?.total ?? 0)
 
   const nameOf = (id: string | null) => (id ? (catMap.get(id)?.name ?? '') : vi.budgets.total)
 
@@ -108,11 +165,37 @@ function BudgetForm({ month, editing, existing, onDone }: Omit<Props, 'open' | '
         }
       </FormField>
 
-      <FormField label={vi.budgets.limit} error={error ?? undefined}>
+      <FormField
+        label={vi.budgets.limit}
+        error={error ?? undefined}
+        hint={target === TOTAL && balance.data ? vi.budgets.youHave(formatVND(balance.data.current)) : undefined}
+      >
         {(controlProps) => (
           <MoneyInput {...controlProps} value={limit} onChange={setLimit} placeholder="0" className="h-12 text-xl font-semibold" />
         )}
       </FormField>
+
+      <div className="space-y-1.5">
+        <p className="text-muted-foreground text-xs font-medium">{vi.budgets.quickAdjust}</p>
+        <div className="grid grid-cols-4 gap-2">
+          {QUICK_STEPS.map((step) => (
+            <Button
+              key={step}
+              type="button"
+              variant="outline"
+              size="sm"
+              className={cn('tabular-nums', step > 0 ? 'text-primary' : 'text-muted-foreground')}
+              onClick={() => setLimit((v) => applyStep(v, step))}
+            >
+              {step > 0 ? '+' : '−'}
+              {formatCompactVND(Math.abs(step)).replace(' ', '')}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <BudgetPreview limit={limit} spent={spent} month={month} />
+      <p className="text-muted-foreground -mt-2 text-xs">{vi.budgets.notDeducted}</p>
 
       <div className="flex gap-2 pt-1">
         {editing && (
